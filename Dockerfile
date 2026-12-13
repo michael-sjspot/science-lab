@@ -3,6 +3,10 @@ FROM node:24-bookworm-slim
 
 WORKDIR /app
 
+# 国内部署可换成官方源：--build-arg NPM_REGISTRY=https://registry.npmjs.org
+ARG NPM_REGISTRY=https://registry.npmmirror.com
+RUN npm config set registry "$NPM_REGISTRY"
+
 # 先装依赖，利用镜像层缓存
 COPY client/package.json client/package-lock.json ./client/
 COPY server/package.json server/package-lock.json ./server/
