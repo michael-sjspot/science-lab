@@ -297,9 +297,17 @@ export default function Layout() {
               </Link>
             )}
             {!!user?.is_admin && (
-              <Link to="/admin/users" className="nav-sheet-link" onClick={closeMenu}>
-                通讯录
-              </Link>
+              <>
+                <Link to="/admin/users" className="nav-sheet-link" onClick={closeMenu}>
+                  通讯录
+                </Link>
+                <Link to="/admin/rewards" className="nav-sheet-link" onClick={closeMenu}>
+                  奖励设置
+                </Link>
+                <Link to="/admin/badges" className="nav-sheet-link" onClick={closeMenu}>
+                  发布勋章
+                </Link>
+              </>
             )}
             {user ? (
               <button
@@ -333,9 +341,17 @@ export default function Layout() {
                 {unread > 0 && <span className="nav-badge">{unread}</span>}
               </Link>
               {!!user.is_admin && (
-                <Link to="/admin/users" className="btn ghost small header-hide-sm">
-                  通讯录
-                </Link>
+                <>
+                  <Link to="/admin/users" className="btn ghost small header-hide-sm">
+                    通讯录
+                  </Link>
+                  <Link to="/admin/rewards" className="btn ghost small header-hide-sm">
+                    奖励设置
+                  </Link>
+                  <Link to="/admin/badges" className="btn ghost small header-hide-sm">
+                    勋章管理
+                  </Link>
+                </>
               )}
               <Link to={`/u/${encodeURIComponent(user.username)}`} className="user-link" title={user.is_admin ? '我的主页 · 站长' : user.is_vice_admin ? '我的主页 · 副站长' : '我的主页'}>
                 <span className="avatar">{user.username.slice(0, 1).toUpperCase()}</span>

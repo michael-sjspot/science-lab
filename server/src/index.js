@@ -5,8 +5,26 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { db } from './db.js'
-import { BADGES, buildStats, evaluateBadges, getBadgeState, earnedBadgeList } from './badges.js'
-import { awardUser, getEconomy, levelInfo, REWARDS } from './economy.js'
+import {
+  BADGES,
+  BADGE_METRICS,
+  BADGE_TIERS,
+  buildStats,
+  evaluateBadges,
+  getBadgeState,
+  earnedBadgeList,
+  allBadges,
+  isKnownMetric,
+} from './badges.js'
+import {
+  awardUser,
+  getEconomy,
+  levelInfo,
+  rewardFor,
+  getRewardsConfig,
+  saveRewardsConfig,
+  REWARD_KINDS,
+} from './economy.js'
 import { signToken, authRequired, authOptional, verifyToken } from './auth.js'
 
 const app = express()
@@ -220,7 +238,7 @@ app.post('/api/progress/:demoId', authRequired, (req, res) => {
   if (!demoId) return res.status(400).json({ error: '缺少 demoId' })
   const firstVisit = !hasProgress.get(req.user.id, demoId)
   upsertProgress.run(req.user.id, demoId)
-  const rewards = firstVisit ? awardUser(req.user.id, REWARDS.demo) : null
+  const rewards = firstVisit ? awardUser(req.user.id, rewardFor('demo')) : null
   res.json({ ok: true, newBadges: evaluateBadges(req.user.id), rewards })
 })
 
@@ -279,7 +297,7 @@ app.post('/api/practice/attempts', authRequired, (req, res) => {
 
   const result = insertAttempt.run(req.user.id, subjectId, total, correct, durationMs, detail)
   const newBadges = evaluateBadges(req.user.id)
-  const rewards = awardUser(req.user.id, REWARDS.practice(correct))
+  const rewards = awardUser(req.user.id, rewardFor('practice', { correct }))
   res.status(201).json({ id: Number(result.lastInsertRowid), newBadges, rewards })
 })
 
@@ -294,7 +312,7 @@ app.get('/api/practice/stats', authRequired, (req, res) => {
 app.get('/api/badges', authOptional, (req, res) => {
   if (!req.user) {
     return res.json({
-      badges: BADGES.map((badge) => ({ ...badge, earned: false, earnedAt: null, value: 0 })),
+      badges: allBadges().map((badge) => ({ ...badge, earned: false, earnedAt: null, value: 0 })),
       stats: null,
       earnedCount: 0,
     })
@@ -773,7 +791,7 @@ app.post('/api/posts', authRequired, (req, res) => {
   const result = insertPost.run(req.user.id, title, content, demoId, config)
   const id = Number(result.lastInsertRowid)
   broadcastAll('post', { id, title, username: req.user.username })
-  const rewards = awardUser(req.user.id, REWARDS.post)
+  const rewards = awardUser(req.user.id, rewardFor('post'))
   res.status(201).json({ id, newBadges: evaluateBadges(req.user.id), rewards })
 })
 
@@ -812,7 +830,7 @@ app.post('/api/posts/:id/comments', authRequired, (req, res) => {
     return res.status(400).json({ error: '评论需要 1-1000 个字' })
   }
   const result = insertComment.run(id, req.user.id, content)
-  const rewards = awardUser(req.user.id, REWARDS.comment)
+  const rewards = awardUser(req.user.id, rewardFor('comment'))
   res.status(201).json({ id: Number(result.lastInsertRowid), rewards })
 })
 
@@ -845,7 +863,7 @@ app.post('/api/experiments', authRequired, (req, res) => {
   if (raw.length > 4000) return res.status(400).json({ error: '实验配置太大' })
 
   const result = insertExperiment.run(req.user.id, name, kind, raw)
-  const rewards = awardUser(req.user.id, REWARDS.experiment)
+  const rewards = awardUser(req.user.id, rewardFor('experiment'))
   res.status(201).json({
     id: Number(result.lastInsertRowid),
     newBadges: evaluateBadges(req.user.id),
@@ -1238,8 +1256,8 @@ app.post('/api/friends/requests', authRequired, (req, res) => {
       return res.status(400).json({ error: '请求已发送，等待对方确认' })
     }
     acceptFriendship.run(rel.id)
-    awardUser(rel.requester_id, REWARDS.friend)
-    const rewards = awardUser(req.user.id, REWARDS.friend)
+    awardUser(rel.requester_id, rewardFor('friend'))
+    const rewards = awardUser(req.user.id, rewardFor('friend'))
     evaluateBadges(rel.requester_id)
     const newBadges = evaluateBadges(req.user.id)
     notifyUser(target.id, 'notification', { type: 'friend-accepted', by: req.user.username })
@@ -1263,8 +1281,8 @@ app.post('/api/friends/requests/:id/accept', authRequired, (req, res) => {
   if (rel.addressee_id !== req.user.id) return res.status(403).json({ error: '只能处理发给自己的请求' })
 
   acceptFriendship.run(rel.id)
-  awardUser(rel.requester_id, REWARDS.friend)
-  const rewards = awardUser(req.user.id, REWARDS.friend)
+  awardUser(rel.requester_id, rewardFor('friend'))
+  const rewards = awardUser(req.user.id, rewardFor('friend'))
   evaluateBadges(rel.requester_id)
   const newBadges = evaluateBadges(req.user.id)
   notifyUser(rel.requester_id, 'notification', { type: 'friend-accepted', by: req.user.username })
@@ -1376,6 +1394,161 @@ app.post('/api/chat/:username', authRequired, (req, res) => {
     createdAt: message.created_at,
   })
   res.status(201).json({ message })
+})
+
+/* ---------- 站长：奖励配置 ---------- */
+
+// 公开读取当前奖励规则，前端可用于展示「本次可获得」。
+app.get('/api/rewards', (_req, res) => {
+  res.json({ rewards: getRewardsConfig() })
+})
+
+app.get('/api/admin/rewards', authRequired, adminRequired, (_req, res) => {
+  res.json({ rewards: getRewardsConfig(), kinds: REWARD_KINDS })
+})
+
+app.put('/api/admin/rewards', authRequired, adminRequired, (req, res) => {
+  const saved = saveRewardsConfig(req.body?.rewards || req.body || {})
+  res.json({ rewards: saved })
+})
+
+/* ---------- 站长：自定义勋章 ---------- */
+
+const BADGE_GROUPS = ['学习', '练习', '社区', '工坊', '社交']
+const selectCustomBadge = db.prepare('SELECT * FROM custom_badges WHERE id = ?')
+const insertCustomBadge = db.prepare(`
+  INSERT INTO custom_badges (id, name, description, icon, tier, group_name, metric, goal, active, created_by)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+`)
+const deleteCustomBadgeRow = db.prepare('DELETE FROM custom_badges WHERE id = ?')
+const deleteBadgeRecords = db.prepare('DELETE FROM user_badges WHERE badge_id = ?')
+
+function customBadgeToJson(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    name: row.name,
+    desc: row.description,
+    icon: row.icon,
+    tier: row.tier,
+    group: row.group_name,
+    metric: row.metric,
+    goal: row.goal,
+    active: !!row.active,
+    custom: true,
+    createdAt: row.created_at,
+  }
+}
+
+app.get('/api/admin/badges', authRequired, adminRequired, (_req, res) => {
+  const builtIn = BADGES.map((badge) => ({ ...badge, custom: false, active: true }))
+  const custom = db.prepare('SELECT * FROM custom_badges ORDER BY id DESC').all().map(customBadgeToJson)
+  res.json({
+    badges: [...builtIn, ...custom],
+    metrics: BADGE_METRICS,
+    tiers: BADGE_TIERS,
+    groups: BADGE_GROUPS,
+  })
+})
+
+app.post('/api/admin/badges', authRequired, adminRequired, (req, res) => {
+  const name = String(req.body?.name || '').trim()
+  const description = String(req.body?.description || '').trim()
+  const icon = String(req.body?.icon || '🏅').trim() || '🏅'
+  const tier = String(req.body?.tier || 'bronze')
+  const group = String(req.body?.group || '学习')
+  const metric = String(req.body?.metric || '')
+  const goal = Math.floor(Number(req.body?.goal))
+
+  if (name.length < 2 || name.length > 20) return res.status(400).json({ error: '勋章名称需要 2-20 个字' })
+  if (description.length > 80) return res.status(400).json({ error: '勋章描述最多 80 个字' })
+  if ([...icon].length > 4) return res.status(400).json({ error: '图标最多 4 个字符' })
+  if (!BADGE_TIERS.includes(tier)) return res.status(400).json({ error: '勋章等级不正确' })
+  if (!BADGE_GROUPS.includes(group)) return res.status(400).json({ error: '勋章分组不正确' })
+  if (!isKnownMetric(metric)) return res.status(400).json({ error: '请选择正确的达成条件' })
+  if (!Number.isFinite(goal) || goal < 1 || goal > 100000) {
+    return res.status(400).json({ error: '目标值需要是 1-100000 的整数' })
+  }
+
+  const id = `custom-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  insertCustomBadge.run(id, name, description, icon, tier, group, metric, goal, req.user.id)
+  res.status(201).json({ badge: customBadgeToJson(selectCustomBadge.get(id)) })
+})
+
+app.patch('/api/admin/badges/:id', authRequired, adminRequired, (req, res) => {
+  const id = String(req.params.id)
+  if (!selectCustomBadge.get(id)) return res.status(404).json({ error: '只能修改站长新建的勋章' })
+
+  const updates = []
+  const params = []
+  if (req.body?.name !== undefined) {
+    const name = String(req.body.name || '').trim()
+    if (name.length < 2 || name.length > 20) return res.status(400).json({ error: '勋章名称需要 2-20 个字' })
+    updates.push('name = ?')
+    params.push(name)
+  }
+  if (req.body?.description !== undefined) {
+    const description = String(req.body.description || '').trim()
+    if (description.length > 80) return res.status(400).json({ error: '勋章描述最多 80 个字' })
+    updates.push('description = ?')
+    params.push(description)
+  }
+  if (req.body?.icon !== undefined) {
+    const icon = String(req.body.icon || '🏅').trim() || '🏅'
+    if ([...icon].length > 4) return res.status(400).json({ error: '图标最多 4 个字符' })
+    updates.push('icon = ?')
+    params.push(icon)
+  }
+  if (req.body?.tier !== undefined) {
+    const tier = String(req.body.tier)
+    if (!BADGE_TIERS.includes(tier)) return res.status(400).json({ error: '勋章等级不正确' })
+    updates.push('tier = ?')
+    params.push(tier)
+  }
+  if (req.body?.group !== undefined) {
+    const group = String(req.body.group)
+    if (!BADGE_GROUPS.includes(group)) return res.status(400).json({ error: '勋章分组不正确' })
+    updates.push('group_name = ?')
+    params.push(group)
+  }
+  if (req.body?.metric !== undefined) {
+    const metric = String(req.body.metric)
+    if (!isKnownMetric(metric)) return res.status(400).json({ error: '请选择正确的达成条件' })
+    updates.push('metric = ?')
+    params.push(metric)
+  }
+  if (req.body?.goal !== undefined) {
+    const goal = Math.floor(Number(req.body.goal))
+    if (!Number.isFinite(goal) || goal < 1 || goal > 100000) {
+      return res.status(400).json({ error: '目标值需要是 1-100000 的整数' })
+    }
+    updates.push('goal = ?')
+    params.push(goal)
+  }
+  if (req.body?.active !== undefined) {
+    updates.push('active = ?')
+    params.push(req.body.active ? 1 : 0)
+  }
+  if (!updates.length) return res.status(400).json({ error: '没有需要修改的内容' })
+
+  db.prepare(`UPDATE custom_badges SET ${updates.join(', ')} WHERE id = ?`).run(...params, id)
+  res.json({ badge: customBadgeToJson(selectCustomBadge.get(id)) })
+})
+
+app.delete('/api/admin/badges/:id', authRequired, adminRequired, (req, res) => {
+  const id = String(req.params.id)
+  if (!selectCustomBadge.get(id)) return res.status(404).json({ error: '只能删除站长新建的勋章' })
+
+  db.exec('BEGIN')
+  try {
+    deleteBadgeRecords.run(id)
+    deleteCustomBadgeRow.run(id)
+    db.exec('COMMIT')
+  } catch (err) {
+    db.exec('ROLLBACK')
+    throw err
+  }
+  res.json({ ok: true })
 })
 
 /* ---------- 健康检查 ---------- */

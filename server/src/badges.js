@@ -195,7 +195,63 @@ export const BADGES = [
   },
 ]
 
-const stmtDemoIds = db.prepare('SELECT demo_id FROM progress WHERE user_id = ?')
+const stmtOwned = db.prepare('SELECT badge_id, earned_at FROM user_badges WHERE user_id = ?')
+const stmtInsert = db.prepare('INSERT OR IGNORE INTO user_badges (user_id, badge_id) VALUES (?, ?)')
+const stmtCustomBadges = db.prepare(`
+  SELECT id, name, description, icon, tier, group_name, metric, goal, active, created_at
+  FROM custom_badges
+  WHERE active = 1
+  ORDER BY id DESC
+`)
+
+export const BADGE_TIERS = ['bronze', 'silver', 'gold']
+
+// 站长新建勋章时可选的统计口径，必须与 buildStats 返回的字段一致。
+export const BADGE_METRICS = [
+  { id: 'demoCount', label: '完成演示 / 课程总数' },
+  { id: 'subjectCounts.physics', label: '物理探索数' },
+  { id: 'subjectCounts.chemistry', label: '化学探索数' },
+  { id: 'subjectCounts.biology', label: '生物探索数' },
+  { id: 'subjectCounts.optics', label: '光学探索数' },
+  { id: 'subjectCounts.math', label: '数学探索数' },
+  { id: 'practiceAttempts', label: '练习次数' },
+  { id: 'practiceQuestions', label: '完成的练习题数' },
+  { id: 'practiceCorrect', label: '答对的练习题数' },
+  { id: 'perfectCount', label: '满分练习套数' },
+  { id: 'posts', label: '发帖数' },
+  { id: 'likesReceived', label: '帖子获赞数' },
+  { id: 'comments', label: '评论数' },
+  { id: 'experiments', label: '保存实验数' },
+  { id: 'friends', label: '好友数' },
+]
+
+const METRIC_IDS = new Set(BADGE_METRICS.map((m) => m.id))
+
+export function isKnownMetric(metric) {
+  return METRIC_IDS.has(metric)
+}
+
+export function listCustomBadges() {
+  return stmtCustomBadges.all().map((row) => ({
+    id: row.id,
+    name: row.name,
+    desc: row.description,
+    icon: row.icon,
+    tier: row.tier,
+    group: row.group_name,
+    metric: row.metric,
+    goal: row.goal,
+    custom: true,
+    active: !!row.active,
+    createdAt: row.created_at,
+  }))
+}
+
+// 内置勋章 + 站长发布的勋章，统一参与评定。
+export function allBadges() {
+  return [...BADGES, ...listCustomBadges()]
+}
+
 const stmtPractice = db.prepare(`
   SELECT COUNT(*) AS attempts,
     COALESCE(SUM(total), 0) AS questions,
@@ -214,8 +270,7 @@ const stmtFriends = db.prepare(`
   SELECT COUNT(*) AS n FROM friendships
   WHERE status = 'accepted' AND (requester_id = ? OR addressee_id = ?)
 `)
-const stmtOwned = db.prepare('SELECT badge_id, earned_at FROM user_badges WHERE user_id = ?')
-const stmtInsert = db.prepare('INSERT OR IGNORE INTO user_badges (user_id, badge_id) VALUES (?, ?)')
+const stmtDemoIds = db.prepare('SELECT demo_id FROM progress WHERE user_id = ?')
 
 export function buildStats(userId) {
   const demoIds = stmtDemoIds.all(userId).map((r) => r.demo_id)
@@ -251,7 +306,7 @@ function metricValue(stats, path) {
 export function evaluateBadges(userId, stats = buildStats(userId)) {
   const owned = new Set(stmtOwned.all(userId).map((r) => r.badge_id))
   const earned = []
-  for (const badge of BADGES) {
+  for (const badge of allBadges()) {
     if (owned.has(badge.id)) continue
     if (metricValue(stats, badge.metric) < badge.goal) continue
     stmtInsert.run(userId, badge.id)
@@ -267,7 +322,7 @@ export function getBadgeState(userId) {
   return {
     stats,
     newlyEarned,
-    badges: BADGES.map((badge) => ({
+    badges: allBadges().map((badge) => ({
       ...badge,
       earned: owned.has(badge.id),
       earnedAt: owned.get(badge.id) || null,
@@ -279,7 +334,7 @@ export function getBadgeState(userId) {
 export function earnedBadgeList(userId) {
   evaluateBadges(userId)
   const owned = new Map(stmtOwned.all(userId).map((r) => [r.badge_id, r.earned_at]))
-  return BADGES.filter((b) => owned.has(b.id)).map((b) => ({
+  return allBadges().filter((b) => owned.has(b.id)).map((b) => ({
     ...b,
     earnedAt: owned.get(b.id),
   }))

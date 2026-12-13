@@ -6990,4 +6990,103 @@ html[data-pointer='coarse'] .exp-del {
   }
 }
 
+/* ---------- 站长：奖励设置 / 勋章管理 ---------- */
+
+.reward-kind {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 4px 18px 18px;
+  margin: 0;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.reward-kind + .reward-kind {
+  margin-top: 12px;
+}
+
+.reward-kind legend {
+  padding: 8px 8px 4px;
+  font-weight: 700;
+}
+
+.reward-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.reward-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.admin-badge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.admin-badge-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.admin-badge-icon {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.admin-badge-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.admin-badge-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-badge-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.btn.danger {
+  color: #b91c1c;
+  border-color: rgba(185, 28, 28, 0.4);
+}
+
+.btn.danger:hover {
+  background: rgba(185, 28, 28, 0.08);
+}
+
+@media (max-width: 720px) {
+  .admin-badge-row {
+    flex-wrap: wrap;
+  }
+
+  .admin-badge-actions {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 40px;
+  }
+}
+
 

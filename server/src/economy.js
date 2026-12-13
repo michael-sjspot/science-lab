@@ -161,11 +161,81 @@ export function awardUser(userId, { exp = 0, coins = 0 } = {}, { applyBoosts = t
   }
 }
 
-export const REWARDS = {
+/* ---------- 站长可调的奖励配置 ---------- */
+
+export const REWARD_KINDS = ['demo', 'practice', 'post', 'comment', 'experiment', 'friend']
+
+export const DEFAULT_REWARDS = Object.freeze({
   demo: Object.freeze({ exp: 10, coins: 8 }),
-  practice: (correct) => ({ exp: 6 + Math.max(0, correct), coins: 4 + Math.max(0, correct) }),
+  practice: Object.freeze({ baseExp: 6, expPerCorrect: 1, baseCoins: 4, coinsPerCorrect: 1 }),
   post: Object.freeze({ exp: 20, coins: 15 }),
   comment: Object.freeze({ exp: 5, coins: 3 }),
   experiment: Object.freeze({ exp: 15, coins: 12 }),
   friend: Object.freeze({ exp: 25, coins: 20 }),
+})
+
+const REWARD_MAX = 1000
+let rewardsCache = null
+
+const selectSetting = db.prepare('SELECT value FROM app_settings WHERE key = ?')
+const upsertSetting = db.prepare(`
+  INSERT INTO app_settings (key, value) VALUES (?, ?)
+  ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
+`)
+
+function clampReward(value, fallback) {
+  const n = Math.floor(Number(value))
+  if (!Number.isFinite(n)) return fallback
+  return Math.min(REWARD_MAX, Math.max(0, n))
+}
+
+// 读取奖励配置：数据库里没有时回落到默认值，字段缺失或非法时也逐项回落。
+export function getRewardsConfig() {
+  if (rewardsCache) return rewardsCache
+  let saved = {}
+  try {
+    const row = selectSetting.get('rewards')
+    if (row?.value) saved = JSON.parse(row.value)
+  } catch {
+    saved = {}
+  }
+  const config = {}
+  for (const kind of REWARD_KINDS) {
+    config[kind] = {}
+    for (const [field, fallback] of Object.entries(DEFAULT_REWARDS[kind])) {
+      config[kind][field] = clampReward(saved?.[kind]?.[field], fallback)
+    }
+  }
+  rewardsCache = config
+  return config
+}
+
+// 保存奖励配置：只接受已知字段，范围 0-1000，返回保存后的完整配置。
+export function saveRewardsConfig(input) {
+  const current = getRewardsConfig()
+  const next = {}
+  for (const kind of REWARD_KINDS) {
+    next[kind] = {}
+    for (const field of Object.keys(DEFAULT_REWARDS[kind])) {
+      next[kind][field] = clampReward(input?.[kind]?.[field], current[kind][field])
+    }
+  }
+  upsertSetting.run('rewards', JSON.stringify(next))
+  rewardsCache = next
+  return next
+}
+
+// 按当前奖励配置算出某次行为应得的经验与铜币。
+export function rewardFor(kind, params = {}) {
+  const config = getRewardsConfig()
+  const row = config[kind]
+  if (!row) return { exp: 0, coins: 0 }
+  if (kind === 'practice') {
+    const correct = Math.max(0, Math.floor(Number(params.correct) || 0))
+    return {
+      exp: row.baseExp + correct * row.expPerCorrect,
+      coins: row.baseCoins + correct * row.coinsPerCorrect,
+    }
+  }
+  return { exp: row.exp, coins: row.coins }
 }

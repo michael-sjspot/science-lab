@@ -15,6 +15,8 @@ import Announcements from './pages/Announcements.jsx'
 import Friends from './pages/Friends.jsx'
 import Profile from './pages/Profile.jsx'
 import AdminUsers from './pages/AdminUsers.jsx'
+import AdminRewards from './pages/AdminRewards.jsx'
+import AdminBadges from './pages/AdminBadges.jsx'
 import Mailbox from './pages/Mailbox.jsx'
 import Contact from './pages/Contact.jsx'
 import Login from './pages/Login.jsx'
@@ -42,6 +44,8 @@ export default function App() {
         <Route path="/mail" element={<Mailbox />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/rewards" element={<AdminRewards />} />
+        <Route path="/admin/badges" element={<AdminBadges />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="*" element={<NotFound />} />

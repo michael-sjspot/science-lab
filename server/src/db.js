@@ -185,7 +185,29 @@ db.exec(`
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
   );
 
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS custom_badges (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    icon TEXT NOT NULL DEFAULT '🏅',
+    tier TEXT NOT NULL DEFAULT 'bronze',
+    group_name TEXT NOT NULL DEFAULT '学习',
+    metric TEXT NOT NULL,
+    goal INTEGER NOT NULL DEFAULT 1,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_by INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_custom_badges_active ON custom_badges (active, id DESC);
   CREATE INDEX IF NOT EXISTS idx_practice_user ON practice_attempts (user_id, id DESC);
   CREATE INDEX IF NOT EXISTS idx_badges_user ON user_badges (user_id);
   CREATE INDEX IF NOT EXISTS idx_comments_post ON comments (post_id);
