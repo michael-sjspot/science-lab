@@ -1,4 +1,9 @@
-# Caddy 会自动申请并续期 HTTPS 证书，同时把 /api/* 转发给 Node 服务。
+# 主域名（不带 www）永久跳转到 www，避免两个地址并存
+{$BARE_DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+# 主站：自动申请并续期 HTTPS 证书，同时把 /api/* 转发给 Node 服务。
 {$DOMAIN} {
 	encode gzip zstd
 

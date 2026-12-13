@@ -34,6 +34,8 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN:?请在 .env 里设置 DOMAIN}
+      # 主域名（不带 www），用于 301 跳转到 DOMAIN；默认去掉 www. 前缀
+      BARE_DOMAIN: ${BARE_DOMAIN:-science-lab.cn}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
