@@ -330,6 +330,32 @@ science-lab/
 - **站长权限**：系统把最早注册的账号视为站长（`users.is_admin = 1`）。站长可在通讯录或用户主页任命 / 取消副站长（`users.is_vice_admin`），副站长无法再任命其他人。想更换站长，可直接在数据库里改 `is_admin` 这一列。
 - **群发通知**：通讯录的「站内群发」会跳到 `/mail` 并预填收件人，信件只保存在站内，不需要配置 SMTP；联系站长的留言同样进入站长信箱。
 
+## 版本控制
+
+仓库地址：<https://github.com/michael-sjspot/science-lab>（SSH：`git@github.com:michael-sjspot/science-lab.git`）。
+
+克隆到新机器：
+
+```bat
+git clone git@github.com:michael-sjspot/science-lab.git
+cd science-lab
+setup.bat
+start.bat
+```
+
+日常提交与推送：
+
+```bat
+git add -A
+git commit -m "说明本次改动"
+git push
+```
+
+- `node_modules/`、`server/data.db`（及 `-wal`、`-shm`）、`.dev.vars`、`*.log`、`.wrangler/` 与部署目录下的 `.env`、`data/` 已写入 `.gitignore`，不会被提交。
+- 首次提交若提示未配置身份，执行 `git config user.name "你的名字"` 和 `git config user.email "你的邮箱"`。
+- Windows 中文用户名下推送若报 `Permission denied (publickey)`，是因为 Git 自带的 ssh 无法解析 `C:\Users\中文名` 路径，执行一次 `git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"` 改用系统 OpenSSH 即可。
+- 换行符统一由 `.gitattributes` 管理：源码提交为 LF，`*.bat` / `*.cmd` 保持 CRLF。
+
 ## 注意
 
 - 当前为本地开发版本，Vite 已开启 `host`，同一局域网可用 `http://局域网IP:5173` 访问；后端接口默认允许跨域。
