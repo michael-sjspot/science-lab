@@ -1,0 +1,9 @@
+# Caddy 会自动申请并续期 HTTPS 证书，同时把 /api/* 转发给 Node 服务。
+{$DOMAIN} {
+	encode gzip zstd
+
+	# flush_interval -1 关闭缓冲，保证 /api/stream 的 SSE 能实时推送
+	reverse_proxy app:7860 {
+		flush_interval -1
+	}
+}

@@ -1,0 +1,44 @@
+# 知理实验室 · 腾讯云轻量应用服务器部署
+#
+# 用法：
+#   1. cp .env.example .env 并填写 DOMAIN / JWT_SECRET
+#   2. docker compose up -d --build
+#
+# 目录结构（服务器上）：
+#   /opt/science-lab/deploy/tencent-cloud/   ← 本目录
+#   /opt/science-lab/                        ← 仓库根（Dockerfile 在这里）
+#   /opt/science-lab/deploy/tencent-cloud/data/data.db  ← 首次启动自动生成，也可上传旧库
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?请在 .env 里设置 JWT_SECRET}
+      DB_PATH: /app/data/data.db
+      PORT: "7860"
+      NODE_ENV: production
+    volumes:
+      - ./data:/app/data
+    expose:
+      - "7860"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?请在 .env 里设置 DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
