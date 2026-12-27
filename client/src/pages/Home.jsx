@@ -2,9 +2,29 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
-import { SUBJECTS, DEMOS, DEMO_LIST, GRADE_ORDER } from '../data/subjects.js'
+import {
+  SUBJECTS,
+  DEMOS,
+  DEMO_LIST,
+  GRADE_ORDER,
+  GRADE_STAGE,
+  TOPIC_COUNT,
+  INTERACTIVE_COUNT,
+  groupCourseRows,
+} from '../data/subjects.js'
 import { ALL_QUESTIONS } from '../data/questions.js'
 import { useLive } from '../live/LiveContext.jsx'
+
+const RECOMMEND_GRADES = ['八年级', '九年级', '高一', '高二', '高三']
+
+function nearestGradeFor(subject, target) {
+  const targetIndex = GRADE_ORDER.indexOf(target)
+  const available = GRADE_ORDER.filter((g) => subject.demos.some((id) => DEMOS[id]?.grade === g))
+  if (!available.length) return ''
+  return [...available].sort(
+    (a, b) => Math.abs(GRADE_ORDER.indexOf(a) - targetIndex) - Math.abs(GRADE_ORDER.indexOf(b) - targetIndex),
+  )[0]
+}
 
 function formatTime(iso) {
   if (!iso) return ''
@@ -19,15 +39,25 @@ export default function Home() {
   const [progress, setProgress] = useState([])
   const [notice, setNotice] = useState(null)
   const [grade, setGrade] = useState('全部')
+  const [today, setToday] = useState(null)
 
   useEffect(() => {
     if (!user) {
       setProgress([])
+      setToday(null)
       return
     }
     api('/api/progress')
       .then((data) => setProgress(data.progress))
       .catch(() => setProgress([]))
+    const loadToday = () => {
+      api('/api/today')
+        .then(setToday)
+        .catch(() => setToday(null))
+    }
+    loadToday()
+    window.addEventListener('economy-changed', loadToday)
+    return () => window.removeEventListener('economy-changed', loadToday)
   }, [user])
 
   useEffect(() => {
@@ -38,6 +68,22 @@ export default function Home() {
       })
       .catch(() => setNotice(null))
   }, [])
+
+  const gradeCounts = {}
+  const gradeSubjects = {}
+  for (const demo of DEMO_LIST) {
+    gradeCounts[demo.grade] = (gradeCounts[demo.grade] || 0) + 1
+    if (!gradeSubjects[demo.grade]) gradeSubjects[demo.grade] = new Set()
+    gradeSubjects[demo.grade].add(demo.subjectId)
+  }
+  const partialGrades = GRADE_ORDER.filter((g) => (gradeSubjects[g]?.size || 0) < SUBJECTS.length)
+  const gradeDemos = grade === '全部' ? DEMO_LIST : DEMO_LIST.filter((d) => d.grade === grade)
+  const gradeTopicCount = groupCourseRows(gradeDemos).length
+  const availableSubjectCount = SUBJECTS.filter((s) =>
+    s.demos.some((id) => DEMOS[id] && (grade === '全部' || DEMOS[id].grade === grade)),
+  ).length
+  const missingSubjectCount = SUBJECTS.length - availableSubjectCount
+  const recommendGrades = RECOMMEND_GRADES.filter((g) => g !== grade && (gradeCounts[g] || 0) >= 60).slice(0, 3)
 
   return (
     <div className="page home-page">
@@ -58,7 +104,7 @@ export default function Home() {
             才记得住的<span className="grad-text">知识</span>。
           </h1>
           <p className="hero-desc">
-            不用背结论。拖动滑块、改变参数，亲手把物理、化学、生物、光学和数学里的规律试出来。
+            不用背结论。拖动滑块、改变参数，亲手把物理、化学、生物、光学和数学里的规律试出来；每个知识主题都配有互动实验、图文讲解和带解析精选题。
           </p>
           <div className="hero-actions">
             <Link to="/s/optics/lens" className="btn primary">
@@ -76,16 +122,16 @@ export default function Home() {
               <span>大学科</span>
             </div>
             <div>
-              <strong>{DEMO_LIST.length}</strong>
-              <span>节课程与实验</span>
+              <strong>{INTERACTIVE_COUNT}</strong>
+              <span>个互动实验</span>
             </div>
             <div>
-              <strong>∞</strong>
-              <span>可调参数</span>
+              <strong>{TOPIC_COUNT}</strong>
+              <span>个知识主题</span>
             </div>
             <div>
               <strong>{ALL_QUESTIONS.length}</strong>
-              <span>道课程题</span>
+              <span>道带解析精选题</span>
             </div>
           </div>
 
@@ -140,14 +186,69 @@ export default function Home() {
         </div>
       </section>
 
+      <section className={`today-card${today?.completed === today?.total ? ' all-done' : ''}`}>
+        <div className="today-card-head">
+          <div>
+            <span className="eyebrow">今日任务</span>
+            <h2>
+              {user
+                ? today
+                  ? today.completed === today.total
+                    ? '今日任务全部完成，太棒了！'
+                    : `今天已完成 ${today.completed}/${today.total} 项`
+                  : '正在读取今日进度…'
+                : '登录后记录今日任务'}
+            </h2>
+            <p>看一个演示、做一组练习、分享或保存一次实验，三件小事让知识真正留下来。</p>
+          </div>
+          {user && today && (
+            <div className="today-progress" aria-label={`今日进度 ${today.completed}/${today.total}`}>
+              <span style={{ width: `${Math.round((today.completed / today.total) * 100)}%` }} />
+            </div>
+          )}
+        </div>
+        {user ? (
+          today && (
+            <div className="today-task-list">
+              {today.tasks.map((task) => (
+                <Link
+                  key={task.key}
+                  to={task.url}
+                  className={`today-task${task.done ? ' done' : ''}`}
+                >
+                  <span className="today-task-mark">{task.done ? '✓' : task.count}</span>
+                  <span className="today-task-text">
+                    <strong>{task.label}</strong>
+                    <span>{task.done ? '已完成' : `${task.count}/${task.target}`}</span>
+                  </span>
+                  <span className="today-task-go">{task.done ? '再做一次' : '去完成'} →</span>
+                </Link>
+              ))}
+            </div>
+          )
+        ) : (
+          <div className="today-task-guest">
+            <span>登录后会自动统计今天的学习、练习和分享进度。</span>
+            <div className="empty-actions">
+              <Link to="/login" className="btn primary small">
+                登录
+              </Link>
+              <Link to="/register" className="btn ghost small">
+                注册新账号
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+
       <section className="section">
         <div className="section-head">
           <div>
             <h2>按年级选择学科</h2>
-            <p>先选一个年级，再进入对应学科；每门学科都按七年级到高三整理好课程。</p>
+            <p>年级覆盖小学到高中，先选年级再进入对应学科；内容还在陆续补齐的年级与学科会标注「筹备中」。</p>
           </div>
           <span className="course-table-count">
-            {grade === '全部' ? `${DEMO_LIST.length} 节课程` : `${DEMO_LIST.filter((d) => d.grade === grade).length} 节课程`}
+            {gradeDemos.length} 节课程 · {gradeTopicCount} 个知识主题
           </span>
         </div>
 
@@ -160,27 +261,74 @@ export default function Home() {
             onClick={() => setGrade('全部')}
           >
             全部年级
+            <span>{TOPIC_COUNT}</span>
           </button>
-          {GRADE_ORDER.map((g) => (
-            <button
-              key={g}
-              type="button"
-              role="tab"
-              aria-selected={grade === g}
-              className={`grade-tab${grade === g ? ' active' : ''}`}
-              onClick={() => setGrade(g)}
-            >
-              {g}
-            </button>
-          ))}
+          {GRADE_ORDER.map((g) => {
+            const partial = partialGrades.includes(g)
+            return (
+              <button
+                key={g}
+                type="button"
+                role="tab"
+                aria-selected={grade === g}
+                className={`grade-tab${grade === g ? ' active' : ''}${partial ? ' partial' : ''}`}
+                title={partial ? `${GRADE_STAGE[g]}阶段部分学科正在筹备中` : undefined}
+                onClick={() => setGrade(g)}
+              >
+                {g}
+                <span>{gradeCounts[g] || 0}</span>
+                {partial && <em className="grade-tab-soon">部分筹备</em>}
+              </button>
+            )
+          })}
         </div>
+
+        {grade !== '全部' && missingSubjectCount > 0 && (
+          <div className="grade-stage-hint">
+            <span>
+              <strong>{grade}</strong>（{GRADE_STAGE[grade]}）已上线 {availableSubjectCount} 门学科，
+              还有 {missingSubjectCount} 门正在筹备中。
+            </span>
+            {recommendGrades.map((g) => (
+              <button key={g} type="button" onClick={() => setGrade(g)}>
+                改看{g}（{gradeCounts[g]} 节）
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="subject-grid">
           {SUBJECTS.map((s) => {
             const allDemos = s.demos.map((id) => DEMOS[id]).filter(Boolean)
             const demos = grade === '全部' ? allDemos : allDemos.filter((d) => d.grade === grade)
-            if (!demos.length) return null
-            const grades = Array.from(new Set(allDemos.map((d) => d.grade)))
+            const grades = GRADE_ORDER.filter((g) => allDemos.some((d) => d.grade === g))
+            if (!demos.length) {
+              const nearest = nearestGradeFor(s, grade)
+              return (
+                <div
+                  key={s.id}
+                  className="subject-card pending"
+                  style={{ '--subject-color': s.color, '--subject-soft': s.soft }}
+                >
+                  <span className="pending-badge">筹备中</span>
+                  <div className="subject-icon">{s.icon}</div>
+                  <h3>{s.name}</h3>
+                  <p>{s.intro}</p>
+                  <div className="subject-grade-line">
+                    <span className="subject-grade-now">{grade} · 筹备中</span>
+                    <span className="subject-grade-range">
+                      已上线 {grades[0]}—{grades[grades.length - 1]}
+                    </span>
+                  </div>
+                  <Link
+                    to={nearest ? `/s/${s.id}?grade=${encodeURIComponent(nearest)}` : `/s/${s.id}`}
+                    className="card-arrow"
+                  >
+                    {nearest ? `先去${nearest}看看 →` : '先看全部年级 →'}
+                  </Link>
+                </div>
+              )
+            }
             return (
               <Link
                 key={s.id}
@@ -192,8 +340,14 @@ export default function Home() {
                 <h3>{s.name}</h3>
                 <p>{s.intro}</p>
                 <div className="subject-grade-line">
-                  <span className="subject-grade-now">{grade === '全部' ? `${allDemos.length} 节课程` : `${grade} · ${demos.length} 节`}</span>
-                  <span className="subject-grade-range">{grades[0]}—{grades[grades.length - 1]}</span>
+                  <span className="subject-grade-now">
+                    {grade === '全部'
+                      ? `${groupCourseRows(allDemos).length} 个知识主题`
+                      : `${grade} · ${groupCourseRows(demos).length} 个知识主题`}
+                  </span>
+                  <span className="subject-grade-range">
+                    {grades[0]}—{grades[grades.length - 1]}
+                  </span>
                 </div>
                 <div className="subject-meta">
                   {demos.slice(0, 4).map((d) => (
@@ -201,7 +355,7 @@ export default function Home() {
                       {d.title}
                     </span>
                   ))}
-                  {demos.length > 4 && <span className="chip chip-more">+{demos.length - 4} 节课程</span>}
+                  {demos.length > 4 && <span className="chip chip-more">+{demos.length - 4} 项</span>}
                 </div>
                 <span className="card-arrow">进入学科 →</span>
               </Link>
@@ -245,7 +399,7 @@ export default function Home() {
             <span className="feature-icon">✏️</span>
             <div>
               <h3>随堂练习</h3>
-              <p>{ALL_QUESTIONS.length} 道课程题覆盖全部课程与演示，答完立刻看解析，还能跳回课程验证。</p>
+              <p>{ALL_QUESTIONS.length} 道带解析精选题覆盖全部课程与演示，答完立刻看解析，还能跳回课程验证。</p>
               <span className="feature-cta">开始练习 →</span>
             </div>
           </Link>
@@ -278,6 +432,11 @@ export default function Home() {
           {progress.length === 0 ? (
             <div className="empty-state">
               还没有记录。去任意学科打开一节课程或演示试试，这里就会出现你的学习足迹。
+              <div style={{ marginTop: 12 }}>
+                <Link to="/s/optics" className="btn primary small">
+                  去光学挑一个实验
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="progress-list">

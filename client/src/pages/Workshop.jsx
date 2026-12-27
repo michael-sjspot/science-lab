@@ -2154,7 +2154,8 @@ export default function Workshop() {
       elapsed += dt
       const rect = wrap.getBoundingClientRect()
       const cssW = Math.max(320, rect.width)
-      const cssH = Math.max(380, Math.round(cssW * (WORLD_H / WORLD_W)))
+      const minHeight = cssW < 520 ? 340 : 480
+      const cssH = Math.max(minHeight, Math.round(cssW * (WORLD_H / WORLD_W)))
       const dpr = window.devicePixelRatio || 1
       if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
         canvas.width = Math.round(cssW * dpr)
@@ -2519,116 +2520,7 @@ export default function Workshop() {
             ))}
           </div>
 
-          <div className="palette-tip">
-            <strong>怎么玩</strong>
-            <p>{subjectDef.tip}</p>
-          </div>
-
-          {selected && selectedDef ? (
-            <div className="selected-equipment">
-              <div className="selected-head">
-                <span className="equipment-icon">{selectedDef.icon}</span>
-                <div>
-                  <strong>{selectedDef.name}</strong>
-                  <span className="panel-note">已选中，可在右侧实验台上拖动</span>
-                </div>
-                <button className="exp-del" onClick={() => removeItem(selected.id)} title="移除">
-                  ×
-                </button>
-              </div>
-              <p className="equipment-desc">{selectedDef.desc}</p>
-              {selected.type === 'dropper' && (
-                <div className="equipment-actions">
-                  <button className="btn primary small" type="button" onClick={addDrop}>
-                    滴加 1 滴
-                  </button>
-                  <button className="btn ghost small" type="button" onClick={resetDrops}>
-                    清洗滴管
-                  </button>
-                  <span className="panel-note">已滴 {Number(selected.props.drops) || 0} 滴</span>
-                </div>
-              )}
-              {selected.type === 'petri' && (
-                <div className="equipment-actions">
-                  <button className="btn primary small" type="button" onClick={startCulture} disabled={selected.props.culturing}>
-                    {selected.props.culturing ? '培养中…' : '接种并培养'}
-                  </button>
-                  {selected.props.culturing && (
-                    <button className="btn ghost small" type="button" onClick={stopCulture}>
-                      暂停
-                    </button>
-                  )}
-                  <span className="panel-note">培养进度 {Math.round(Number(selected.props.culture) || 0)}%</span>
-                </div>
-              )}
-              <div className="selected-props">
-                {Object.entries(selectedDef.props).map(([key, schema]) => {
-                  if (schema.type === 'range') {
-                    return (
-                      <div className="control" key={key}>
-                        <label>
-                          <span>{schema.label}</span>
-                          <strong>
-                            {Number(selected.props[key]).toFixed(schema.step < 1 ? 2 : 0)}
-                            {schema.unit}
-                          </strong>
-                        </label>
-                        <input
-                          type="range"
-                          min={schema.min}
-                          max={schema.max}
-                          step={schema.step}
-                          value={selected.props[key]}
-                          onChange={(e) => updateProp(key, Number(e.target.value))}
-                        />
-                      </div>
-                    )
-                  }
-                  if (schema.type === 'toggle') {
-                    return (
-                      <div className="control" key={key}>
-                        <label>
-                          <span>{schema.label}</span>
-                          <strong>{selected.props[key] ? '开' : '关'}</strong>
-                        </label>
-                        <div className="segmented">
-                          <button className={selected.props[key] ? 'active' : ''} onClick={() => updateProp(key, true)}>
-                            开
-                          </button>
-                          <button className={!selected.props[key] ? 'active' : ''} onClick={() => updateProp(key, false)}>
-                            关
-                          </button>
-                        </div>
-                      </div>
-                    )
-                  }
-                  return (
-                    <div className="control" key={key}>
-                      <label>
-                        <span>{schema.label}</span>
-                      </label>
-                      <div className="segmented wrap">
-                        {schema.options.map((opt) => (
-                          <button
-                            key={opt.value}
-                            className={selected.props[key] === opt.value ? 'active' : ''}
-                            onClick={() => updateProp(key, opt.value)}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
-                {!Object.keys(selectedDef.props).length && (
-                  <p className="panel-note">这件器材没有可调参数，摆好位置就能参与实验。</p>
-                )}
-              </div>
-            </div>
-          ) : (
-            <p className="panel-note palette-empty">点击实验台上的器材，可以调整它的参数。</p>
-          )}
+          <p className="panel-note palette-empty">点选实验台上的器材，在右侧调整参数；先把器材拖进或点进中间实验台。</p>
         </aside>
 
         <section className="workbench-main">
@@ -2689,8 +2581,125 @@ export default function Workshop() {
           </section>
         </section>
 
-        <aside className="workshop-contact panel">
-          <div className="contact-mini-head">
+        <aside className="workbench-side">
+          <section className={`selected-equipment panel${selected ? ' has-selection' : ''}`}>
+            {selected && selectedDef ? (
+              <>
+                <div className="selected-head">
+                  <span className="equipment-icon">{selectedDef.icon}</span>
+                  <div>
+                    <strong>{selectedDef.name}</strong>
+                    <span className="panel-note">已选中，可在实验台上拖动</span>
+                  </div>
+                  <button className="exp-del" onClick={() => removeItem(selected.id)} title="移除">
+                    ×
+                  </button>
+                </div>
+                <p className="equipment-desc">{selectedDef.desc}</p>
+                {selected.type === 'dropper' && (
+                  <div className="equipment-actions">
+                    <button className="btn primary small" type="button" onClick={addDrop}>
+                      滴加 1 滴
+                    </button>
+                    <button className="btn ghost small" type="button" onClick={resetDrops}>
+                      清洗滴管
+                    </button>
+                    <span className="panel-note">已滴 {Number(selected.props.drops) || 0} 滴</span>
+                  </div>
+                )}
+                {selected.type === 'petri' && (
+                  <div className="equipment-actions">
+                    <button className="btn primary small" type="button" onClick={startCulture} disabled={selected.props.culturing}>
+                      {selected.props.culturing ? '培养中…' : '接种并培养'}
+                    </button>
+                    {selected.props.culturing && (
+                      <button className="btn ghost small" type="button" onClick={stopCulture}>
+                        暂停
+                      </button>
+                    )}
+                    <span className="panel-note">培养进度 {Math.round(Number(selected.props.culture) || 0)}%</span>
+                  </div>
+                )}
+                <div className="selected-props">
+                  {Object.entries(selectedDef.props).map(([key, schema]) => {
+                    if (schema.type === 'range') {
+                      return (
+                        <div className="control" key={key}>
+                          <label>
+                            <span>{schema.label}</span>
+                            <strong>
+                              {Number(selected.props[key]).toFixed(schema.step < 1 ? 2 : 0)}
+                              {schema.unit}
+                            </strong>
+                          </label>
+                          <input
+                            type="range"
+                            min={schema.min}
+                            max={schema.max}
+                            step={schema.step}
+                            value={selected.props[key]}
+                            onChange={(e) => updateProp(key, Number(e.target.value))}
+                          />
+                        </div>
+                      )
+                    }
+                    if (schema.type === 'toggle') {
+                      return (
+                        <div className="control" key={key}>
+                          <label>
+                            <span>{schema.label}</span>
+                            <strong>{selected.props[key] ? '开' : '关'}</strong>
+                          </label>
+                          <div className="segmented">
+                            <button className={selected.props[key] ? 'active' : ''} onClick={() => updateProp(key, true)}>
+                              开
+                            </button>
+                            <button className={!selected.props[key] ? 'active' : ''} onClick={() => updateProp(key, false)}>
+                              关
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    }
+                    return (
+                      <div className="control" key={key}>
+                        <label>
+                          <span>{schema.label}</span>
+                        </label>
+                        <div className="segmented wrap">
+                          {schema.options.map((opt) => (
+                            <button
+                              key={opt.value}
+                              className={selected.props[key] === opt.value ? 'active' : ''}
+                              onClick={() => updateProp(key, opt.value)}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {!Object.keys(selectedDef.props).length && (
+                    <p className="panel-note">这件器材没有可调参数，摆好位置就能参与实验。</p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <h3>器材参数</h3>
+                <p className="panel-note">点击实验台上的任意器材，这里会出现可调参数；结果读数会显示在实验台下方。</p>
+              </>
+            )}
+          </section>
+
+          <div className="palette-tip panel">
+            <strong>怎么玩</strong>
+            <p>{subjectDef.tip}</p>
+          </div>
+
+          <div className="workshop-contact panel">
+            <div className="contact-mini-head">
             <h3>联系实验助教</h3>
             <Link to="/contact" className="panel-note">完整页面</Link>
           </div>
@@ -2785,6 +2794,7 @@ export default function Workshop() {
                 {preset.label}
               </button>
             ))}
+          </div>
           </div>
         </aside>
       </div>

@@ -64,6 +64,8 @@ chmod +x deploy.sh
 
 Caddy 会在 1–2 分钟内自动申请 Let's Encrypt 证书，然后访问 `https://你的域名` 即可。
 
+> **关于裸域（不带 www）的 HTTPS 证书**：`Caddyfile` 默认让 `http://裸域` 只做 301 跳转到 `https://www`，不单独申请证书。这是因为在部分网络环境下 Let's Encrypt 的 http-01 多视角验证会读到异常响应，反复失败会触发 CA 限流（HTTP 429）。如果希望 `https://裸域` 也能直接访问，请改用 DNS-01 验证：用 DNSPod API Token 配合 acme.sh 或带 dnspod 插件的 Caddy 申请包含裸域与 www 的证书，再把 Caddyfile 的裸域块改为 `https://{$BARE_DOMAIN}` 并反代到 `app:7860`。
+
 ## 五、迁移现有数据（可选）
 
 应用首次启动会自动建表并写入默认商品/公告。要保留现有账号和内容，
@@ -89,7 +91,7 @@ cd deploy/tencent-cloud && docker compose up -d --build
 
 ## 常见问题
 
-- **证书申请失败**：确认域名 A 记录已生效（`dig 你的域名`）、防火墙已放行 80/443、服务器能访问外网。
+- **证书申请失败**：确认域名 A 记录已生效（`dig 你的域名`）、防火墙已放行 80/443、服务器能访问外网；若只有裸域失败，可先保留默认的 301 跳转，或改用上文 DNS-01 验证。
 - **SSE 不实时**：`Caddyfile` 里已经加了 `flush_interval -1`，不要删掉。
 - **数据丢失**：`./data` 目录是挂载出来的，只要不删这个目录，容器重建数据都在；建议定期备份 `data/data.db`。
 - **大陆访问慢**：香港/新加坡机器到大陆约 30–80ms，静态资源已经 gzip，正常使用没问题；如果要求极低延迟，只能备案后换大陆地域。

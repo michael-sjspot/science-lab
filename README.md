@@ -1,6 +1,6 @@
 # 知理实验室 · 交互式理科学习网站
 
-物理、化学、生物、光学、数学五大学科按一年级到高三分类，共 320 节课程与 190 个互动实验、1693 个知识点、1050 道课程练习 + 18 枚成就勋章 + 自由搭建的实验工坊 + 学习社区 + 好友聊天与实时联机 + 站内公告、信箱与私信 + 个人主页与兑换码入口 + 站长 / 副站长分级管理 + 等级与科学商店 + 背包与铜币体系 + 可使用的学习道具 + 通讯录 + 用户账号 + 学习记录。
+物理、化学、生物、光学、数学 5 大学科按一年级到高三分类，共 190 个互动实验、485 个知识主题（320 节图文课程 + 190 个互动演示合并统计）、1050 道带解析精选题 + 18 枚成就勋章 + 自由搭建的实验工坊 + 学习社区 + 好友聊天与实时联机 + 站内公告、信箱与私信 + 个人主页与兑换码入口 + 站长 / 副站长分级管理 + 等级与科学商店 + 背包与铜币体系 + 可使用的学习道具 + 通讯录 + 用户账号 + 学习记录 + 今日任务。
 
 ## 技术栈
 
@@ -320,7 +320,9 @@ science-lab/
 
 - **改端口**：后端 `PORT=3002 node src/index.js`，前端改 `client/vite.config.js` 的代理目标。
 - **换 JWT 密钥**：设置环境变量 `JWT_SECRET`（上线前务必修改）。
-- **加演示**：在 `client/src/data/subjects.js` 注册学科/演示（内容多的可放 `extraDemos.js`），在 `client/src/demos/` 新增组件，并在 `client/src/pages/DemoPage.jsx` 的 `COMPONENTS` 中登记。
+- **加演示**：在 `client/src/data/subjects.js` 注册学科/演示（内容多的可放 `extraDemos.js`），在 `client/src/demos/` 新增组件并加入 `extra/` 的模块导出；再在 `client/src/demos/registry.js` 的 `DEMO_COMPONENTS` 里按现有格式补一行（独立文件用 `lazy(() => import('./XxxDemo.jsx'))`，合并文件用 `load(() => import('./extra/XxxExtra.jsx'), 'XxxDemo')`），`DemoPage.jsx` 会自动按需加载。
+- **更新 robots / sitemap**：执行 `node scripts/generate-sitemap.mjs`，会按当前学科与演示列表重写 `client/public/robots.txt` 与 `client/public/sitemap.xml`；`client` 的 `prebuild` 已自动调用，`npm run build` 前无需手动执行。
+- **跨域白名单（Express 版后端）**：`server/` 默认只允许 `https://www.science-lab.cn`、`https://science-lab.cn`、`https://science-lab.zhililab.workers.dev` 以及本地 5173 / 3001 端口跨域；需要增加其他来源时设置环境变量 `ALLOWED_ORIGINS`（逗号分隔，可多个）。Cloudflare Worker 版前后端同源，无需配置。
 - **加课程**：在 `client/src/data/lessons-学科.js`、`lessons-学科-2/3/4.js` 或小学数学的 `lessons-math-g1.js` 至 `lessons-math-g6.js` 按现有结构追加课程（`id`、`grade`、`title`、`tagline`、3 个 `knowledge`、`tips` 和 `quiz` / `quizzes`），`subjects.js` 会自动把课程挂到对应学科；课程题也会自动进入题库。新增年级时同步更新 `grades.js` 的 `GRADE_ORDER` 与 `GRADE_STAGE`。
 - **加练习题**：在 `client/src/data/questions.js` 的 `QUESTION_BANK` 里追加题目，`subjectId` 对应学科，`demoId` 对应演示或课程 id（综合题填 `null`），`answer` 是正确选项下标；学科页和练习页的题量会自动更新。
 - **加勋章**：在 `server/src/badges.js` 的 `BADGES` 中追加一项，指定 `metric`（已有统计字段或 `subjectCounts.xxx`）与 `goal`；如果需要新的统计口径，在 `buildStats` 里补充查询。
@@ -358,7 +360,25 @@ git push
 - Windows 中文用户名下推送若报 `Permission denied (publickey)`，是因为 Git 自带的 ssh 无法解析 `C:\Users\中文名` 路径，执行一次 `git config --global core.sshCommand "C:/Windows/System32/OpenSSH/ssh.exe"` 改用系统 OpenSSH 即可。
 - 换行符统一由 `.gitattributes` 管理：源码提交为 LF，`*.bat` / `*.cmd` 保持 CRLF。
 
+## 发布到 Cloudflare（线上站点）
+
+线上 API 与 Worker 版前端位于 `worker/`，D1 数据库绑定名为 `DB`。每次发版：
+
+```bash
+cd client
+cmd /c "npm run build"        # prebuild 会先生成 robots.txt / sitemap.xml，并把产物写到 client/dist
+cd ..
+wrangler d1 migrations apply science-lab --remote   # 执行未应用的迁移（本次新增 0004_shop_posts_release.sql）
+wrangler deploy                                      # 上传 client/dist 静态资源并更新 Worker
+```
+
+- Worker 版前端与 API 同源部署，不需要额外配置 CORS；`ALLOWED_ORIGINS` 白名单仅用于 Express 版后端（`server/`）。
+- 静态资源的安全响应头与缓存策略由 `client/public/_headers` 控制（构建时复制到 `client/dist/_headers`），Worker 只对 `/api/*` 请求在代码中补充安全头与 `Cache-Control: no-store`。
+- 本次迁移 `0004_shop_posts_release.sql` 会幂等补齐 18 件商店商品、3 篇官方新手帖和 1 条发版公告，可重复执行而不会重复插入。
+- 发版后跑一次 `node scripts/smoke-test-prod.mjs` 验证健康检查、robots/sitemap、安全头与商品数量。
+
 ## 注意
 
-- 当前为本地开发版本，Vite 已开启 `host`，同一局域网可用 `http://局域网IP:5173` 访问；后端接口默认允许跨域。
+- 当前为本地开发版本，Vite 已开启 `host`，同一局域网可用 `http://局域网IP:5173` 访问；后端接口默认只允许同源与白名单来源跨域（见“常见调整”），并关闭了 `X-Powered-By`、补齐基础安全响应头。
+- 静态资源 `/assets/*` 带内容哈希，按 `Cache-Control: public, max-age=31536000, immutable` 长缓存；`index.html` 与 SPA 兜底路由不缓存，保证发版后立即生效；`robots.txt`、`sitemap.xml`、分享封面缓存 1 小时。
 - 若要部署到公网，需要：把前端 `npm run build` 后由后端托管静态文件或使用静态托管，并将 API 地址改为公网域名；同时更换 `JWT_SECRET`、启用 HTTPS。

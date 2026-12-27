@@ -362,7 +362,14 @@ export default function Shop() {
         </div>
 
         {items.length === 0 ? (
-          <div className="empty-state">这个分类还没有商品，换个分类看看。</div>
+          <div className="empty-state">
+            <p>这个分类还没有商品，换个分类看看。</p>
+            <div className="empty-actions">
+              <button type="button" className="btn primary small" onClick={() => setFilter('全部')}>
+                查看全部商品
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="shop-grid">
             {items.map((item) => {

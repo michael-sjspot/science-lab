@@ -677,4 +677,49 @@ export function countKnowledge(subjectId) {
   return knowledgeOfSubject(subjectId).length
 }
 
+// 同一学科里标题相同的互动演示与图文课程视为同一个知识主题。
+export function groupCourseRows(demos) {
+  const map = new Map()
+  const order = []
+  for (const demo of demos) {
+    const key = `${demo.subjectId}|${demo.title}`
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        title: demo.title,
+        grade: demo.grade,
+        subjectId: demo.subjectId,
+        items: [],
+      })
+      order.push(key)
+    }
+    map.get(key).items.push(demo)
+  }
+  return order.map((key) => {
+    const group = map.get(key)
+    const demoItem = group.items.find((d) => d.kind !== 'lesson') || null
+    const lesson = group.items.find((d) => d.kind === 'lesson') || null
+    return {
+      ...group,
+      demo: demoItem,
+      lesson,
+      primary: demoItem || lesson || group.items[0],
+    }
+  })
+}
+
+// 找到同一学科、同一标题的另一版本（互动演示 ↔ 图文课程）。
+export function findTwinDemo(demo) {
+  if (!demo) return null
+  return (
+    DEMO_LIST.find(
+      (d) => d.id !== demo.id && d.subjectId === demo.subjectId && d.title === demo.title,
+    ) || null
+  )
+}
+
+// 对外展示口径：知识主题数（按学科 + 标题去重）、互动实验数、课程练习数。
+export const TOPIC_COUNT = new Set(DEMO_LIST.map((d) => `${d.subjectId}|${d.title}`)).size
+export const INTERACTIVE_COUNT = DEMO_LIST.filter((d) => d.kind !== 'lesson').length
+
 export { GRADE_ORDER, GRADE_STAGE }

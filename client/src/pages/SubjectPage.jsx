@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
-import { getSubject, demosOfSubject, gradesOfSubject, GRADE_STAGE } from '../data/subjects.js'
+import { getSubject, demosOfSubject, gradesOfSubject, GRADE_STAGE, groupCourseRows } from '../data/subjects.js'
 import { countQuestions, questionsForDemo } from '../data/questions.js'
 
 export default function SubjectPage() {
@@ -19,6 +19,8 @@ export default function SubjectPage() {
     [subject, subjectId, activeGrade],
   )
   const interactiveCount = allDemos.filter((d) => d.kind !== 'lesson').length
+  const allGroups = useMemo(() => (subject ? groupCourseRows(allDemos) : []), [subject, allDemos])
+  const groups = useMemo(() => (subject ? groupCourseRows(demos) : []), [subject, demos])
 
   if (!subject) return <Navigate to="/" replace />
 
@@ -45,9 +47,9 @@ export default function SubjectPage() {
           <h1>{subject.name}课程表</h1>
           <p>{subject.intro}</p>
           <div className="subject-hero-stats">
-            <span><strong>{allDemos.length}</strong> 节课程</span>
+            <span><strong>{allGroups.length}</strong> 个知识主题</span>
             {interactiveCount > 0 && <span><strong>{interactiveCount}</strong> 个互动实验</span>}
-            <span><strong>{countQuestions(subject.id)}</strong> 道课程练习</span>
+            <span><strong>{countQuestions(subject.id)}</strong> 道带解析精选题</span>
             <span><strong>{grades.length}</strong> 个年级</span>
           </div>
         </div>
@@ -75,9 +77,9 @@ export default function SubjectPage() {
         <div className="section-head course-table-head">
           <div>
             <h2>课程与实验</h2>
-            <p>按年级筛选课程。点「知识点」展开，再点任意知识点查看详细解释。</p>
+            <p>按年级筛选；同一知识点的互动演示与图文课程合并在一行，可分别打开。点「知识点」展开查看详细解释。</p>
           </div>
-          <span className="course-table-count">{demos.length} 节</span>
+          <span className="course-table-count">{groups.length} 个知识主题</span>
         </div>
 
         <div className="grade-tabs" role="tablist" aria-label="按年级筛选">
@@ -108,8 +110,8 @@ export default function SubjectPage() {
 
         {activeGrade !== '全部' && (
           <p className="grade-hint">
-            正在查看 <strong>{GRADE_STAGE[activeGrade]}</strong> · {activeGrade} 的课程，
-            共 {demos.length} 节。
+            正在查看 <strong>{GRADE_STAGE[activeGrade]}</strong> · {activeGrade} 的内容，
+            共 {groups.length} 个知识主题（{demos.length} 节课程与实验）。
             <button type="button" onClick={() => chooseGrade('全部')}>查看全部</button>
           </p>
         )}
@@ -131,18 +133,16 @@ export default function SubjectPage() {
                 </tr>
               </thead>
               <tbody>
-                {demos.map((demo, index) => {
-                  const questionCount = questionsForDemo(demo.id).length
-                  const expanded = expandedId === demo.id
+                {groups.map((group, index) => {
+                  const expanded = expandedId === group.key
                   return (
                     <CourseRow
-                      key={demo.id}
-                      demo={demo}
+                      key={group.key}
+                      group={group}
                       index={index}
-                      questionCount={questionCount}
                       expanded={expanded}
-                      onToggle={() => setExpandedId(expanded ? null : demo.id)}
-                      onKnowledge={(point) => setKnowledgeDetail({ demo, point })}
+                      onToggle={() => setExpandedId(expanded ? null : group.key)}
+                      onKnowledge={(point) => setKnowledgeDetail({ demo: group.primary, point })}
                       subject={subject}
                     />
                   )
@@ -189,34 +189,38 @@ export default function SubjectPage() {
   )
 }
 
-function CourseRow({ demo, index, questionCount, expanded, onToggle, onKnowledge, subject }) {
+function CourseRow({ group, index, expanded, onToggle, onKnowledge, subject }) {
+  const { demo, lesson, primary } = group
+  const questionCount = questionsForDemo(primary.id).length
+  const knowledge = primary.knowledge || []
   return (
     <>
       <tr className={`course-row${expanded ? ' expanded' : ''}`}>
         <td className="course-index">{String(index + 1).padStart(2, '0')}</td>
         <td>
           <button type="button" className="course-name" onClick={onToggle} aria-expanded={expanded}>
-            <strong>{demo.title}</strong>
-            <span>{demo.tagline}</span>
+            <strong>{group.title}</strong>
+            <span>{primary.tagline}</span>
           </button>
         </td>
         <td>
-          <span className="course-grade">{demo.grade}</span>
+          <span className="course-grade">{group.grade}</span>
         </td>
         <td>
-          <span className={`course-type ${demo.kind === 'lesson' ? 'lesson' : 'interactive'}`}>
-            {demo.kind === 'lesson' ? '课程' : '互动'}
-          </span>
+          <div className="course-types">
+            {demo && <span className="course-type interactive">互动</span>}
+            {lesson && <span className="course-type lesson">图文</span>}
+          </div>
         </td>
         <td>
           <button type="button" className="course-knowledge-toggle" onClick={onToggle} aria-expanded={expanded}>
-            {demo.knowledge.length} 个
+            {knowledge.length} 个
             <span>{expanded ? '收起' : '展开'}</span>
           </button>
         </td>
         <td>
           {questionCount > 0 ? (
-            <Link to={`/practice/${subject.id}?demo=${demo.id}`} className="course-practice-link">
+            <Link to={`/practice/${subject.id}?demo=${primary.id}`} className="course-practice-link">
               {questionCount} 道 · 去练习
             </Link>
           ) : (
@@ -224,9 +228,18 @@ function CourseRow({ demo, index, questionCount, expanded, onToggle, onKnowledge
           )}
         </td>
         <td>
-          <Link to={`/s/${subject.id}/${demo.id}`} className="btn ghost small">
-            开始学习
-          </Link>
+          <div className="course-actions">
+            {demo && (
+              <Link to={`/s/${subject.id}/${demo.id}`} className="btn primary small">
+                玩互动
+              </Link>
+            )}
+            {lesson && (
+              <Link to={`/s/${subject.id}/${lesson.id}`} className="btn ghost small">
+                {demo ? '读图文' : '开始学习'}
+              </Link>
+            )}
+          </div>
         </td>
       </tr>
       {expanded && (
@@ -236,7 +249,7 @@ function CourseRow({ demo, index, questionCount, expanded, onToggle, onKnowledge
             <div className="course-knowledge-panel">
               <span className="course-knowledge-label">点击知识点查看详细解释</span>
               <div className="course-knowledge-chips">
-                {demo.knowledge.map((point, pointIndex) => (
+                {knowledge.map((point, pointIndex) => (
                   <button
                     key={point.term}
                     type="button"

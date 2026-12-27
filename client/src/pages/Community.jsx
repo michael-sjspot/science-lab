@@ -195,11 +195,34 @@ export default function Community() {
         <div className="empty-state">正在加载帖子…</div>
       ) : posts.length === 0 ? (
         <div className="empty-state">
-          {author
-            ? `${author} 还没有发过帖子。`
-            : scope === 'friends'
-              ? '好友还没有发帖。去好友页添加几个人，或者自己先发一篇。'
-              : `还没有帖子。${user ? '点右上角「写一篇」，' : '登录后'}成为第一个分享的人吧。`}
+          <p>
+            {author
+              ? `${author} 还没有发过帖子。`
+              : scope === 'friends'
+                ? '好友还没有发帖。去好友页添加几个人，或者自己先发一篇。'
+                : `还没有帖子。${user ? '点右上角「写一篇」，' : '登录后'}成为第一个分享的人吧。`}
+          </p>
+          <div className="empty-actions">
+            {user ? (
+              <>
+                <button type="button" className="btn primary small" onClick={() => setComposerOpen(true)}>
+                  写第一篇帖子
+                </button>
+                <Link to="/workshop" className="btn ghost small">
+                  去工坊搭个实验
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/register" className="btn primary small">
+                  注册后发帖
+                </Link>
+                <Link to="/login" className="btn ghost small">
+                  已有账号，登录
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       ) : (
         <div className="post-list">

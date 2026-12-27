@@ -432,19 +432,23 @@ export default function Profile() {
       {data.is_self && (
         <section className="panel profile-redeem">
           <div className="section-head">
-            <h2>兑换码</h2>
-            <p>活动奖励、礼包和补偿会通过兑换码发放。这里先预留入口，功能即将开放。</p>
+            <h2>
+              兑换码
+              <span className="soon-tag">即将开放</span>
+            </h2>
+            <p>活动奖励、礼包和补偿会通过兑换码发放。入口已预留，功能即将开放，暂时无需输入。</p>
           </div>
           <form className="redeem-form" onSubmit={submitRedeem}>
             <input
               value={redeemCode}
               onChange={(e) => setRedeemCode(e.target.value)}
-              placeholder="输入兑换码"
+              placeholder="兑换码功能即将开放"
               maxLength={32}
               aria-label="兑换码"
+              disabled
             />
-            <button className="btn primary small" type="submit">
-              兑换
+            <button className="btn primary small" type="submit" disabled>
+              即将开放
             </button>
           </form>
           {redeemMsg && <p className="form-hint">{redeemMsg}</p>}
@@ -523,7 +527,19 @@ export default function Profile() {
 
         {!data.badges?.length ? (
           <div className="empty-state">
-            {data.is_self ? '还没有勋章。去打开一个演示或做一组练习，第一枚勋章就在那里。' : '这个用户还没有获得勋章。'}
+            <p>
+              {data.is_self ? '还没有勋章。去打开一个演示或做一组练习，第一枚勋章就在那里。' : '这个用户还没有获得勋章。'}
+            </p>
+            {data.is_self && (
+              <div className="empty-actions">
+                <Link to="/badges" className="btn primary small">
+                  查看勋章条件
+                </Link>
+                <Link to="/s/optics" className="btn ghost small">
+                  去打开一个演示
+                </Link>
+              </div>
+            )}
           </div>
         ) : (
           <div className="badge-mini-row">
@@ -553,7 +569,17 @@ export default function Profile() {
 
         {posts.length === 0 ? (
           <div className="empty-state">
-            {data.is_self ? '还没有发过帖子。去社区写一篇，记录你的实验。' : '这个人还没有发过帖子。'}
+            <p>{data.is_self ? '还没有发过帖子。去社区写一篇，记录你的实验。' : '这个人还没有发过帖子。'}</p>
+            {data.is_self && (
+              <div className="empty-actions">
+                <Link to="/community" className="btn primary small">
+                  去社区写一篇
+                </Link>
+                <Link to="/workshop" className="btn ghost small">
+                  去工坊做实验
+                </Link>
+              </div>
+            )}
           </div>
         ) : (
           <div className="post-list">

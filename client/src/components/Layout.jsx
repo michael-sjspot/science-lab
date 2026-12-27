@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLive } from '../live/LiveContext.jsx'
@@ -13,6 +13,7 @@ export default function Layout() {
   const [unread, setUnread] = useState(0)
   const [chatUnread, setChatUnread] = useState(0)
   const [toast, setToast] = useState('')
+  const [rewardModal, setRewardModal] = useState(null)
 
   const refreshPending = useCallback(() => {
     if (!user) {
@@ -80,7 +81,8 @@ export default function Layout() {
   useEffect(() => {
     const onBadgesEarned = (event) => {
       const names = (event.detail || []).map((b) => b.name).filter(Boolean)
-      if (names.length) setToast(`解锁新勋章：${names.join('、')}`)
+      if (!names.length) return
+      setRewardModal((prev) => ({ ...(prev || {}), badges: names }))
     }
     window.addEventListener('badges-earned', onBadgesEarned)
     return () => window.removeEventListener('badges-earned', onBadgesEarned)
@@ -90,12 +92,15 @@ export default function Layout() {
     const onEconomyChanged = (event) => {
       const rewards = event.detail
       const gain = describeRewards(rewards)
-      if (!gain) return
-      if (rewards.levelUp) {
-        setToast(`获得 ${gain}，升到 Lv.${rewards.level} ${rewards.levelInfo?.title || ''}`)
-      } else {
-        setToast(`获得 ${gain}`)
-      }
+      if (!gain && !rewards?.levelUp) return
+      setRewardModal((prev) => ({
+        ...(prev || {}),
+        exp: rewards.exp || 0,
+        coins: rewards.coins || 0,
+        levelUp: !!rewards.levelUp,
+        level: rewards.level,
+        levelTitle: rewards.levelInfo?.title || '',
+      }))
     }
     window.addEventListener('economy-changed', onEconomyChanged)
     return () => window.removeEventListener('economy-changed', onEconomyChanged)
@@ -145,11 +150,34 @@ export default function Layout() {
   const onlineCount = user ? online.filter((u) => u.id !== user.id).length : 0
 
   const [menuOpen, setMenuOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef(null)
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
   useEffect(() => {
     setMenuOpen(false)
+    setMoreOpen(false)
   }, [location.pathname])
+
+  useEffect(() => {
+    if (!moreOpen) return undefined
+    const onPointerDown = (event) => {
+      if (moreRef.current && !moreRef.current.contains(event.target)) setMoreOpen(false)
+    }
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMoreOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [moreOpen])
+
+  useEffect(() => {
+    if (menuOpen) setMoreOpen(false)
+  }, [menuOpen])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -244,47 +272,31 @@ export default function Layout() {
             练习
           </NavLink>
           <NavLink
-            to="/badges"
-            className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
-          >
-            <span className="nav-dot" style={{ background: '#eab308' }} />
-            勋章
-          </NavLink>
-          <NavLink
             to="/community"
             className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
           >
             <span className="nav-dot" style={{ background: '#f59e0b' }} />
             社区
           </NavLink>
-          <NavLink
-            to="/announcements"
-            className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
-          >
-            <span className="nav-dot" style={{ background: '#8b5cf6' }} />
-            公告
-          </NavLink>
-          <NavLink
-            to="/contact"
-            className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
-          >
-            <span className="nav-dot" style={{ background: '#14b8a6' }} />
-            联系
-          </NavLink>
-          {user && (
-            <NavLink
-              to="/friends"
-              className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
-            >
-              <span className="nav-dot" style={{ background: '#e11d48' }} />
-              好友
-              {onlineCount > 0 && <span className="online-count">{onlineCount}</span>}
-              {pending > 0 && <span className="nav-badge">{pending}</span>}
-              {chatUnread > 0 && <span className="nav-badge chat-badge">{chatUnread}</span>}
-            </NavLink>
-          )}
 
           <div className="nav-sheet-extra">
+            <Link to="/announcements" className="nav-sheet-link" onClick={closeMenu}>
+              公告
+            </Link>
+            <Link to="/badges" className="nav-sheet-link" onClick={closeMenu}>
+              勋章
+            </Link>
+            <Link to="/contact" className="nav-sheet-link" onClick={closeMenu}>
+              联系站长
+            </Link>
+            {user && (
+              <Link to="/friends" className="nav-sheet-link" onClick={closeMenu}>
+                好友
+                {onlineCount > 0 && <span className="online-count">{onlineCount}</span>}
+                {pending > 0 && <span className="nav-badge">{pending}</span>}
+                {chatUnread > 0 && <span className="nav-badge chat-badge">{chatUnread}</span>}
+              </Link>
+            )}
             {user && (
               <Link to={`/u/${encodeURIComponent(user.username)}`} className="nav-sheet-link" onClick={closeMenu}>
                 我的主页
@@ -315,7 +327,7 @@ export default function Layout() {
                   奖励设置
                 </Link>
                 <Link to="/admin/badges" className="nav-sheet-link" onClick={closeMenu}>
-                  发布勋章
+                  勋章管理
                 </Link>
               </>
             )}
@@ -346,32 +358,92 @@ export default function Layout() {
         <div className="header-right">
           {user ? (
             <div className="user-box">
-              <Link to="/mail" className="btn ghost small mail-nav header-hide-sm" title="站内信箱 / 私信">
-                信箱
-                {unread > 0 && <span className="nav-badge">{unread}</span>}
-              </Link>
-              {!!user.is_admin && (
-                <>
-                  <Link to="/admin/users" className="btn ghost small header-hide-sm">
-                    通讯录
-                  </Link>
-                  <Link to="/admin/rewards" className="btn ghost small header-hide-sm">
-                    奖励设置
-                  </Link>
-                  <Link to="/admin/badges" className="btn ghost small header-hide-sm">
-                    勋章管理
-                  </Link>
-                </>
-              )}
-              <Link to={`/u/${encodeURIComponent(user.username)}`} className="user-link" title={user.is_admin ? '我的主页 · 站长' : user.is_vice_admin ? '我的主页 · 副站长' : '我的主页'}>
+              <div className="header-icons header-hide-sm">
+                <Link to="/announcements" className="icon-btn" title="公告" aria-label="公告">
+                  <span aria-hidden="true">📣</span>
+                </Link>
+                <Link to="/mail" className="icon-btn" title="站内信箱 / 私信" aria-label="站内信箱">
+                  <span aria-hidden="true">✉️</span>
+                  {unread > 0 && <span className="nav-badge">{unread > 99 ? '99+' : unread}</span>}
+                </Link>
+                <Link to="/friends" className="icon-btn" title="好友与联机" aria-label="好友">
+                  <span aria-hidden="true">👥</span>
+                  {onlineCount > 0 && <span className="icon-online-dot" aria-hidden="true" />}
+                  {pending > 0 && <span className="nav-badge">{pending > 9 ? '9+' : pending}</span>}
+                  {chatUnread > 0 && <span className="nav-badge chat-badge">{chatUnread > 9 ? '9+' : chatUnread}</span>}
+                </Link>
+              </div>
+              <Link
+                to={`/u/${encodeURIComponent(user.username)}`}
+                className="user-link"
+                title={user.is_admin ? '我的主页 · 站长' : user.is_vice_admin ? '我的主页 · 副站长' : '我的主页'}
+              >
                 <span className="avatar">{user.username.slice(0, 1).toUpperCase()}</span>
                 <span className="user-name header-hide-sm">{user.username}</span>
                 {!!user.is_admin && <span className="role-tag small header-hide-sm">站长</span>}
-                {!user.is_admin && !!user.is_vice_admin && <span className="role-tag small vice header-hide-sm">副站长</span>}
+                {!user.is_admin && !!user.is_vice_admin && (
+                  <span className="role-tag small vice header-hide-sm">副站长</span>
+                )}
               </Link>
-              <button className="btn ghost small header-hide-sm" onClick={logout}>
-                退出
-              </button>
+              <div className="more-menu header-hide-sm" ref={moreRef}>
+                <button
+                  type="button"
+                  className={`btn ghost small more-trigger${moreOpen ? ' active' : ''}`}
+                  aria-haspopup="menu"
+                  aria-expanded={moreOpen}
+                  onClick={() => setMoreOpen((value) => !value)}
+                >
+                  更多 <span className="more-caret" aria-hidden="true">▾</span>
+                </button>
+                {moreOpen && (
+                  <div className="more-dropdown" role="menu" onClick={() => setMoreOpen(false)}>
+                    <div className="more-group">
+                      <span className="more-label">学习与发现</span>
+                      <Link to="/badges" className="more-item" role="menuitem">
+                        <span aria-hidden="true">🏅</span> 勋章
+                      </Link>
+                      <Link to="/contact" className="more-item" role="menuitem">
+                        <span aria-hidden="true">💬</span> 联系站长
+                      </Link>
+                    </div>
+                    <div className="more-group">
+                      <span className="more-label">我的空间</span>
+                      <Link
+                        to={`/u/${encodeURIComponent(user.username)}`}
+                        className="more-item"
+                        role="menuitem"
+                      >
+                        <span aria-hidden="true">👤</span> 我的主页
+                      </Link>
+                      <Link to="/shop" className="more-item" role="menuitem">
+                        <span aria-hidden="true">🪙</span> 商店
+                      </Link>
+                      <Link to="/inventory" className="more-item" role="menuitem">
+                        <span aria-hidden="true">🎒</span> 背包
+                      </Link>
+                    </div>
+                    {!!user.is_admin && (
+                      <div className="more-group">
+                        <span className="more-label">站长管理</span>
+                        <Link to="/admin/users" className="more-item" role="menuitem">
+                          <span aria-hidden="true">📒</span> 通讯录
+                        </Link>
+                        <Link to="/admin/rewards" className="more-item" role="menuitem">
+                          <span aria-hidden="true">⚙️</span> 奖励设置
+                        </Link>
+                        <Link to="/admin/badges" className="more-item" role="menuitem">
+                          <span aria-hidden="true">🏆</span> 勋章管理
+                        </Link>
+                      </div>
+                    )}
+                    <div className="more-group">
+                      <button type="button" className="more-item danger" role="menuitem" onClick={logout}>
+                        退出登录
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
             <>
@@ -393,6 +465,68 @@ export default function Layout() {
       <main className="site-main">
         <Outlet />
       </main>
+
+      {rewardModal && (
+        <div
+          className="reward-modal-backdrop"
+          role="presentation"
+          onClick={() => setRewardModal(null)}
+        >
+          <div
+            className="reward-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reward-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="reward-modal-icon" aria-hidden="true">
+              {rewardModal.levelUp ? '🎉' : rewardModal.badges?.length && !rewardModal.exp ? '🏅' : '✨'}
+            </span>
+            <h3 id="reward-modal-title">
+              {rewardModal.levelUp
+                ? `升到 Lv.${rewardModal.level}${rewardModal.levelTitle ? ` · ${rewardModal.levelTitle}` : ''}`
+                : rewardModal.exp || rewardModal.coins
+                  ? '获得奖励'
+                  : '解锁新勋章'}
+            </h3>
+            {(rewardModal.exp > 0 || rewardModal.coins > 0) && (
+              <div className="reward-modal-grid">
+                {rewardModal.exp > 0 && (
+                  <div>
+                    <strong>+{rewardModal.exp}</strong>
+                    <span>经验</span>
+                  </div>
+                )}
+                {rewardModal.coins > 0 && (
+                  <div>
+                    <strong>+{rewardModal.coins}</strong>
+                    <span>铜币</span>
+                  </div>
+                )}
+              </div>
+            )}
+            {rewardModal.badges?.length > 0 && (
+              <div className="reward-modal-badges">
+                <span>解锁新勋章</span>
+                <div>
+                  {rewardModal.badges.map((name) => (
+                    <span key={name} className="badge-mini">
+                      <strong>{name}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              className="btn primary small"
+              onClick={() => setRewardModal(null)}
+            >
+              知道了
+            </button>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="live-toast" role="status">

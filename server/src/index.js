@@ -30,7 +30,53 @@ import { signToken, authRequired, authOptional, verifyToken } from './auth.js'
 const app = express()
 const PORT = Number(process.env.PORT || 3001)
 
-app.use(cors())
+// 关闭 Express 指纹，补齐基础安全响应头。
+app.disable('x-powered-by')
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://www.science-lab.cn',
+  'https://science-lab.cn',
+  'https://science-lab.zhililab.workers.dev',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:3001',
+  'http://127.0.0.1:3001',
+]
+const allowedOrigins = new Set(
+  [
+    ...DEFAULT_ALLOWED_ORIGINS,
+    ...(process.env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean),
+  ].map((origin) => origin.replace(/\/+$/, '')),
+)
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+  if (req.secure || req.get('x-forwarded-proto') === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+  }
+  next()
+})
+
+// 仅允许站点自身与白名单来源跨域调用接口；同源请求不受影响。
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true)
+      if (allowedOrigins.has(origin.replace(/\/+$/, ''))) return callback(null, true)
+      return callback(null, false)
+    },
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 86400,
+  }),
+)
 app.use(express.json())
 
 const findUserByName = db.prepare('SELECT * FROM users WHERE username = ?')
@@ -302,6 +348,42 @@ app.post('/api/progress/:demoId', authRequired, (req, res) => {
 
 app.get('/api/progress', authRequired, (req, res) => {
   res.json({ progress: listProgress.all(req.user.id) })
+})
+
+/* ---------- 今日任务（只读统计，奖励仍由各自动作发放） ---------- */
+
+const todayStats = db.prepare(`
+  SELECT date('now', '+8 hours') AS day,
+    (SELECT COUNT(*) FROM progress WHERE user_id = ? AND date(last_seen_at, '+8 hours') = date('now', '+8 hours')) AS demos,
+    (SELECT COUNT(*) FROM practice_attempts WHERE user_id = ? AND date(created_at, '+8 hours') = date('now', '+8 hours')) AS attempts,
+    (SELECT COUNT(*) FROM posts WHERE user_id = ? AND date(created_at, '+8 hours') = date('now', '+8 hours')) AS posts,
+    (SELECT COUNT(*) FROM experiments WHERE user_id = ? AND date(created_at, '+8 hours') = date('now', '+8 hours')) AS experiments
+`)
+
+function buildTodayTasks(stats) {
+  const shared = (stats.posts || 0) + (stats.experiments || 0)
+  return [
+    { key: 'demo', label: '打开一个演示或课程', count: stats.demos || 0, target: 1, url: '/s/optics' },
+    { key: 'practice', label: '完成一组随堂练习', count: stats.attempts || 0, target: 1, url: '/practice' },
+    { key: 'share', label: '发帖或保存一次工坊实验', count: shared, target: 1, url: '/workshop' },
+  ].map((task) => ({ ...task, done: task.count >= task.target }))
+}
+
+app.get('/api/today', authRequired, (req, res) => {
+  const stats = todayStats.get(req.user.id, req.user.id, req.user.id, req.user.id)
+  const tasks = buildTodayTasks(stats)
+  res.json({
+    date: stats.day,
+    stats: {
+      demos: stats.demos || 0,
+      attempts: stats.attempts || 0,
+      posts: stats.posts || 0,
+      experiments: stats.experiments || 0,
+    },
+    tasks,
+    completed: tasks.filter((t) => t.done).length,
+    total: tasks.length,
+  })
 })
 
 /* ---------- 随堂练习 ---------- */
@@ -1691,9 +1773,28 @@ const clientDist = process.env.CLIENT_DIST || path.join(__dirname, '..', '..', '
 const indexHtml = path.join(clientDist, 'index.html')
 
 if (fs.existsSync(indexHtml)) {
-  app.use(express.static(clientDist))
+  app.use(
+    express.static(clientDist, {
+      setHeaders(res, filePath) {
+        const normalized = filePath.split(path.sep).join('/')
+        if (normalized.includes('/assets/')) {
+          // Vite 产物文件名带内容哈希，可长期强缓存。
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        } else if (normalized.endsWith('/index.html')) {
+          res.setHeader('Cache-Control', 'no-cache')
+        } else if (
+          normalized.endsWith('/sitemap.xml') ||
+          normalized.endsWith('/robots.txt') ||
+          normalized.endsWith('/og-cover.png')
+        ) {
+          res.setHeader('Cache-Control', 'public, max-age=3600')
+        }
+      },
+    }),
+  )
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next()
+    res.setHeader('Cache-Control', 'no-cache')
     res.sendFile(indexHtml)
   })
   console.log(`[science-lab] serving frontend from ${clientDist}`)

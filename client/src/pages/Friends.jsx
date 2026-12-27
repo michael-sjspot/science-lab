@@ -378,7 +378,17 @@ export default function Friends() {
         {loading ? (
           <p className="empty-mini">加载中…</p>
         ) : data.friends.length === 0 ? (
-          <p className="empty-mini">还没有好友。在上面搜索用户名，发个申请试试。</p>
+          <div className="empty-state">
+            <p>还没有好友。在上面搜索用户名，发个申请试试。</p>
+            <div className="empty-actions">
+              <Link to="/community" className="btn primary small">
+                去社区认识同学
+              </Link>
+              <Link to="/contact" className="btn ghost small">
+                邀请同学来站里
+              </Link>
+            </div>
+          </div>
         ) : (
           <div className="friend-grid">
             {data.friends.map((f) => (

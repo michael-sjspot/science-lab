@@ -1,435 +1,15 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { getDemo, getSubject } from '../data/subjects.js'
+import { getDemo, getSubject, findTwinDemo } from '../data/subjects.js'
 import { questionsForDemo, countQuestions, buildPracticeSet } from '../data/questions.js'
 import { notifyNewBadges } from '../utils/badges.js'
 import { notifyEconomy } from '../utils/economy.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
-import LensDemo from '../demos/LensDemo.jsx'
-import PendulumDemo from '../demos/PendulumDemo.jsx'
-import AtomDemo from '../demos/AtomDemo.jsx'
-import CellDemo from '../demos/CellDemo.jsx'
-import BenchDemo from '../demos/BenchDemo.jsx'
-import ProjectileDemo from '../demos/ProjectileDemo.jsx'
-import TitrationDemo from '../demos/TitrationDemo.jsx'
-import GeneticsDemo from '../demos/GeneticsDemo.jsx'
-import CircuitDemo from '../demos/CircuitDemo.jsx'
-import PhDemo from '../demos/PhDemo.jsx'
-import PhotosynthesisDemo from '../demos/PhotosynthesisDemo.jsx'
-import PrismDemo from '../demos/PrismDemo.jsx'
-import LessonDemo from '../demos/LessonDemo.jsx'
-import {
-  FreeFallDemo,
-  SpringDemo,
-  CollisionDemo,
-  BuoyancyDemo,
-  LeverDemo,
-  PulleyDemo,
-  WaveDemo,
-} from '../demos/extra/PhysicsExtra.jsx'
-import {
-  ElectrolysisDemo,
-  CombustionDemo,
-  PrecipitateDemo,
-  MetalDemo,
-  DiffusionDemo,
-  SolubilityDemo,
-  BatteryDemo,
-} from '../demos/extra/ChemistryExtra.jsx'
-import {
-  EnzymeDemo,
-  OsmosisDemo,
-  RespirationDemo,
-  BloodTypeDemo,
-  FoodChainDemo,
-  PopulationDemo,
-  MitosisDemo,
-} from '../demos/extra/BiologyExtra.jsx'
-import {
-  ReflectionDemo,
-  RefractionDemo,
-  PlaneMirrorDemo,
-  PinholeDemo,
-  ConcaveLensDemo,
-  FiberDemo,
-  ColorMixDemo,
-} from '../demos/extra/OpticsExtra.jsx'
-import {
-  InclineDemo,
-  ElectricFieldDemo,
-  EquilibriumDemo,
-  CrystallizationDemo,
-  HeartDemo,
-  TranspirationDemo,
-  TelescopeDemo,
-  EyeCorrectionDemo,
-  LinearFunctionDemo,
-  ProbabilityDemo,
-} from '../demos/extra/MoreLabs.jsx'
-import {
-  CircularMotionDemo,
-  OrbitDemo,
-  ImpulseDemo,
-  EnergyDemo,
-  LiquidPressureDemo,
-  ThermalExpansionDemo,
-  ResistanceDemo,
-  InductionDemo,
-} from '../demos/extra/PhysicsLabs.jsx'
-import {
-  ReactionRateDemo,
-  MolarVolumeDemo,
-  DilutionDemo,
-  NeutralizationDemo,
-  RustDemo,
-  PeriodicTrendDemo,
-  MoleculeDemo,
-  FlameTestDemo,
-} from '../demos/extra/ChemistryLabs.jsx'
-import {
-  DigestionDemo,
-  KidneyDemo,
-  ReflexDemo,
-  BloodSugarDemo,
-  ImmunityDemo,
-  DnaDemo,
-  SelectionDemo,
-  PhototropismDemo,
-} from '../demos/extra/BiologyLabs.jsx'
-import {
-  MicroscopeDemo,
-  SphericalMirrorDemo,
-  DiffractionDemo,
-  InterferenceDemo,
-  PolarizationDemo,
-  PhotoelectricDemo,
-  SpectrumDemo,
-  CameraDemo,
-} from '../demos/extra/OpticsLabs.jsx'
-import {
-  QuadraticDemo,
-  UnitCircleDemo,
-  PythagorasDemo,
-  CircleDemo,
-  StatsDemo,
-  FractionLineDemo,
-  BalanceDemo,
-  TransformDemo,
-} from '../demos/extra/MathLabs.jsx'
-import {
-  FrictionDemo,
-  NewtonSecondDemo,
-  AtwoodDemo,
-  ConveyorDemo,
-  TurningDemo,
-  SubmarineDemo,
-  BernoulliDemo,
-  VesselsDemo,
-  BarometerDemo,
-  ConductionDemo,
-} from '../demos/extra/PhysicsLabs2.jsx'
-import {
-  SpecificHeatDemo,
-  DopplerDemo,
-  StandingWaveDemo,
-  CapacitorDemo,
-  LorentzDemo,
-  TransformerDemo,
-  MotorDemo,
-  SeriesParallelDemo,
-  JouleDemo,
-  GearDemo,
-} from '../demos/extra/PhysicsLabs3.jsx'
-import {
-  MassConservationDemo,
-  ValenceDemo,
-  MolarMassDemo,
-  SolutionPrepDemo,
-  FiltrationDemo,
-  DistillationDemo,
-  ExtractionDemo,
-  ColloidDemo,
-  IonReactionDemo,
-  RedoxDemo,
-} from '../demos/extra/ChemistryLabs2.jsx'
-import {
-  ElectroplatingDemo,
-  CorrosionDemo,
-  HardWaterDemo,
-  IndicatorDemo,
-  PhCalcDemo,
-  GasCollectDemo,
-  CombustionHeatDemo,
-  ChemicalBondDemo,
-  IsomerDemo,
-  EsterificationDemo,
-} from '../demos/extra/ChemistryLabs3.jsx'
-import {
-  MicroscopeUseDemo,
-  MeiosisDemo,
-  FermentationDemo,
-  AuxinDemo,
-  EcopyramidDemo,
-  CarbonCycleDemo,
-  WaterCycleDemo,
-  BiodiversityDemo,
-  SamplingDemo,
-  SuccessionDemo,
-} from '../demos/extra/BiologyLabs2.jsx'
-import {
-  PedigreeDemo,
-  MutationDemo,
-  SexLinkedDemo,
-  AllergyDemo,
-  ThermoregulationDemo,
-  BreathingDemo,
-  SynapseDemo,
-  ThyroidDemo,
-  TransportDemo,
-  GerminationDemo,
-} from '../demos/extra/BiologyLabs3.jsx'
-import {
-  EclipseDemo,
-  RainbowDemo,
-  MirageDemo,
-  ApparentDepthDemo,
-  TotalPrismDemo,
-  LensComboDemo,
-  MagnifierDemo,
-  ProjectorDemo,
-  PeriscopeDemo,
-  KaleidoscopeDemo,
-} from '../demos/extra/OpticsLabs2.jsx'
-import {
-  OpticalModulationDemo,
-  LaserDemo,
-  FluorescenceDemo,
-  InfraredTempDemo,
-  UvSterilizeDemo,
-  ColorFilterDemo,
-  LightSpeedDemo,
-  OpticalIllusionDemo,
-  BrewsterDemo,
-  ThreeDMovieDemo,
-} from '../demos/extra/OpticsLabs3.jsx'
-import {
-  InverseDemo,
-  ExponentialDemo,
-  LogarithmDemo,
-  AbsoluteDemo,
-  PiecewiseDemo,
-  FunctionTransformDemo,
-  RootsDemo,
-  InequalityDemo,
-  SequenceDemo,
-  ArithmeticDemo,
-} from '../demos/extra/MathLabs2.jsx'
-import {
-  GeometricDemo,
-  CountingDemo,
-  BinomialDemo,
-  VectorDemo,
-  SineCosineDemo,
-  TriangleAreaDemo,
-  SimilarDemo,
-  TangentDemo,
-  SolidVolumeDemo,
-  SectorDemo,
-} from '../demos/extra/MathLabs3.jsx'
+import { DEMO_COMPONENTS } from '../demos/registry.js'
 
-const COMPONENTS = {
-  lens: LensDemo,
-  pendulum: PendulumDemo,
-  atom: AtomDemo,
-  cell: CellDemo,
-  bench: BenchDemo,
-  projectile: ProjectileDemo,
-  titration: TitrationDemo,
-  genetics: GeneticsDemo,
-  circuit: CircuitDemo,
-  ph: PhDemo,
-  photosynthesis: PhotosynthesisDemo,
-  prism: PrismDemo,
-  freefall: FreeFallDemo,
-  spring: SpringDemo,
-  collision: CollisionDemo,
-  buoyancy: BuoyancyDemo,
-  lever: LeverDemo,
-  pulley: PulleyDemo,
-  wave: WaveDemo,
-  electrolysis: ElectrolysisDemo,
-  combustion: CombustionDemo,
-  precipitate: PrecipitateDemo,
-  metal: MetalDemo,
-  diffusion: DiffusionDemo,
-  solubility: SolubilityDemo,
-  battery: BatteryDemo,
-  enzyme: EnzymeDemo,
-  osmosis: OsmosisDemo,
-  respiration: RespirationDemo,
-  bloodtype: BloodTypeDemo,
-  foodchain: FoodChainDemo,
-  population: PopulationDemo,
-  mitosis: MitosisDemo,
-  reflection: ReflectionDemo,
-  refraction: RefractionDemo,
-  planemirror: PlaneMirrorDemo,
-  pinhole: PinholeDemo,
-  concavelens: ConcaveLensDemo,
-  fiber: FiberDemo,
-  colormix: ColorMixDemo,
-  incline: InclineDemo,
-  electricfield: ElectricFieldDemo,
-  equilibrium: EquilibriumDemo,
-  crystallization: CrystallizationDemo,
-  heart: HeartDemo,
-  transpiration: TranspirationDemo,
-  telescope: TelescopeDemo,
-  eyecorrection: EyeCorrectionDemo,
-  linearfunction: LinearFunctionDemo,
-  probability: ProbabilityDemo,
-  circular: CircularMotionDemo,
-  orbit: OrbitDemo,
-  impulse: ImpulseDemo,
-  energy: EnergyDemo,
-  pressure: LiquidPressureDemo,
-  thermal: ThermalExpansionDemo,
-  resistance: ResistanceDemo,
-  induction: InductionDemo,
-  reactionrate: ReactionRateDemo,
-  molarvolume: MolarVolumeDemo,
-  dilution: DilutionDemo,
-  neutralization: NeutralizationDemo,
-  rust: RustDemo,
-  periodictrend: PeriodicTrendDemo,
-  molecule: MoleculeDemo,
-  flame: FlameTestDemo,
-  digestion: DigestionDemo,
-  kidney: KidneyDemo,
-  reflex: ReflexDemo,
-  bloodsugar: BloodSugarDemo,
-  immunity: ImmunityDemo,
-  dna: DnaDemo,
-  selection: SelectionDemo,
-  phototropism: PhototropismDemo,
-  microscope: MicroscopeDemo,
-  spherical: SphericalMirrorDemo,
-  diffraction: DiffractionDemo,
-  interference: InterferenceDemo,
-  polarization: PolarizationDemo,
-  photoelectric: PhotoelectricDemo,
-  spectrum: SpectrumDemo,
-  camera: CameraDemo,
-  quadratic: QuadraticDemo,
-  unitcircle: UnitCircleDemo,
-  pythagoras: PythagorasDemo,
-  circle: CircleDemo,
-  stats: StatsDemo,
-  fractionline: FractionLineDemo,
-  balance: BalanceDemo,
-  transform: TransformDemo,
-  friction: FrictionDemo,
-  newtonsecond: NewtonSecondDemo,
-  atwood: AtwoodDemo,
-  conveyor: ConveyorDemo,
-  turning: TurningDemo,
-  submarine: SubmarineDemo,
-  bernoulli: BernoulliDemo,
-  vessels: VesselsDemo,
-  barometer: BarometerDemo,
-  conduction: ConductionDemo,
-  specificheat: SpecificHeatDemo,
-  doppler: DopplerDemo,
-  standingwave: StandingWaveDemo,
-  capacitor: CapacitorDemo,
-  lorentz: LorentzDemo,
-  transformer: TransformerDemo,
-  motor: MotorDemo,
-  seriesparallel: SeriesParallelDemo,
-  joule: JouleDemo,
-  gear: GearDemo,
-  massconservation: MassConservationDemo,
-  valence: ValenceDemo,
-  molarmass: MolarMassDemo,
-  solutionprep: SolutionPrepDemo,
-  filtration: FiltrationDemo,
-  distillation: DistillationDemo,
-  extraction: ExtractionDemo,
-  colloid: ColloidDemo,
-  ionreaction: IonReactionDemo,
-  redox: RedoxDemo,
-  electroplating: ElectroplatingDemo,
-  corrosion: CorrosionDemo,
-  hardwater: HardWaterDemo,
-  indicator: IndicatorDemo,
-  phcalc: PhCalcDemo,
-  gascollect: GasCollectDemo,
-  combustionheat: CombustionHeatDemo,
-  chemicalbond: ChemicalBondDemo,
-  isomer: IsomerDemo,
-  esterification: EsterificationDemo,
-  microscopeuse: MicroscopeUseDemo,
-  meiosis: MeiosisDemo,
-  fermentation: FermentationDemo,
-  auxin: AuxinDemo,
-  ecopyramid: EcopyramidDemo,
-  carboncycle: CarbonCycleDemo,
-  watercycle: WaterCycleDemo,
-  biodiversity: BiodiversityDemo,
-  sampling: SamplingDemo,
-  succession: SuccessionDemo,
-  pedigree: PedigreeDemo,
-  mutation: MutationDemo,
-  sexlinked: SexLinkedDemo,
-  allergy: AllergyDemo,
-  thermoregulation: ThermoregulationDemo,
-  breathing: BreathingDemo,
-  synapse: SynapseDemo,
-  thyroid: ThyroidDemo,
-  transport: TransportDemo,
-  germination: GerminationDemo,
-  eclipse: EclipseDemo,
-  rainbow: RainbowDemo,
-  mirage: MirageDemo,
-  apparentdepth: ApparentDepthDemo,
-  totalprism: TotalPrismDemo,
-  lenscombo: LensComboDemo,
-  magnifier: MagnifierDemo,
-  projector: ProjectorDemo,
-  periscope: PeriscopeDemo,
-  kaleidoscope: KaleidoscopeDemo,
-  opticalmodulation: OpticalModulationDemo,
-  laser: LaserDemo,
-  fluorescence: FluorescenceDemo,
-  infraredtemp: InfraredTempDemo,
-  uvsterilize: UvSterilizeDemo,
-  colorfilter: ColorFilterDemo,
-  lightspeed: LightSpeedDemo,
-  opticalillusion: OpticalIllusionDemo,
-  brewster: BrewsterDemo,
-  threedmovie: ThreeDMovieDemo,
-  inverse: InverseDemo,
-  exponential: ExponentialDemo,
-  logarithm: LogarithmDemo,
-  absolute: AbsoluteDemo,
-  piecewise: PiecewiseDemo,
-  functiontransform: FunctionTransformDemo,
-  roots: RootsDemo,
-  inequality: InequalityDemo,
-  sequence: SequenceDemo,
-  arithmetic: ArithmeticDemo,
-  geometric: GeometricDemo,
-  counting: CountingDemo,
-  binomial: BinomialDemo,
-  vector: VectorDemo,
-  sinecosine: SineCosineDemo,
-  trianglearea: TriangleAreaDemo,
-  similar: SimilarDemo,
-  tangent: TangentDemo,
-  solidvolume: SolidVolumeDemo,
-  sector: SectorDemo,
-}
+const LessonDemo = lazy(() => import('../demos/LessonDemo.jsx'))
+
 
 export default function DemoPage() {
   const { demoId } = useParams()
@@ -447,10 +27,48 @@ export default function DemoPage() {
     }
   }, [user, demo?.id])
 
+  useEffect(() => {
+    if (!demo) return undefined
+    const subject = getSubject(demo.subjectId)
+    const previousTitle = document.title
+    document.title = `${demo.title} · ${subject?.name || ''}互动学习 | 知理实验室`
+    const setMeta = (selector, attr, content) => {
+      let el = document.head.querySelector(selector)
+      if (!el) {
+        el = document.createElement('meta')
+        const key = selector.match(/[a-z-]+(?="\])/)?.[0]
+        if (selector.includes('property=')) el.setAttribute('property', key)
+        else el.setAttribute('name', key)
+        document.head.appendChild(el)
+      }
+      const previous = el.getAttribute(attr)
+      el.setAttribute(attr, content)
+      return () => {
+        if (previous === null) el.remove()
+        else el.setAttribute(attr, previous)
+      }
+    }
+    const restoreUrl = setMeta('link[rel="canonical"]', 'href', `${window.location.origin}/s/${demo.subjectId}/${demo.id}`)
+    const restores = [
+      setMeta('meta[name="description"]', 'content', `${demo.title}：${demo.tagline} 在知理实验室拖动参数、观察现象，边做边练。`),
+      setMeta('meta[property="og:title"]', 'content', `${demo.title} · 知理实验室`),
+      setMeta('meta[property="og:description"]', 'content', `${demo.tagline} 免费在线互动演示。`),
+      setMeta('meta[property="og:url"]', 'content', `${window.location.origin}/s/${demo.subjectId}/${demo.id}`),
+      setMeta('meta[name="twitter:title"]', 'content', `${demo.title} · 知理实验室`),
+      setMeta('meta[name="twitter:description"]', 'content', `${demo.tagline}`),
+    ]
+    return () => {
+      document.title = previousTitle
+      restoreUrl()
+      restores.forEach((fn) => fn())
+    }
+  }, [demo?.id])
+
   if (!demo) return <Navigate to="/" replace />
 
   const subject = getSubject(demo.subjectId)
-  const Demo = COMPONENTS[demo.id]
+  const Demo = DEMO_COMPONENTS[demo.id]
+  const twin = findTwinDemo(demo)
   const demoQuestions = questionsForDemo(demo.id)
   const practiceCount = demoQuestions.length ? buildPracticeSet({ subjectId: subject.id, demoId: demo.id }).length : 0
 
@@ -477,16 +95,31 @@ export default function DemoPage() {
 
       <div className="demo-layout">
         <section className="canvas-panel">
-          {Demo ? (
-            <Demo demo={demo} />
-          ) : demo.kind === 'lesson' ? (
-            <LessonDemo demo={demo} />
-          ) : (
-            <div className="empty-state">演示组件未找到。</div>
-          )}
+          <Suspense fallback={<div className="empty-state">正在载入演示，请稍候…</div>}>
+            {Demo ? (
+              <Demo demo={demo} />
+            ) : demo.kind === 'lesson' ? (
+              <LessonDemo demo={demo} />
+            ) : (
+              <div className="empty-state">演示组件未找到。</div>
+            )}
+          </Suspense>
         </section>
 
         <aside className="demo-side">
+          {twin && (
+            <div className="side-card twin-card">
+              <h3>同一知识点的另一版本</h3>
+              <p>
+                这篇内容还有一份{twin.kind === 'lesson' ? '图文课程' : '互动演示'}《{twin.title}》，{twin.kind === 'lesson'
+                  ? '可以对照阅读文字讲解与例题。'
+                  : '可以拖动参数亲手试一试。'}
+              </p>
+              <Link to={`/s/${subject.id}/${twin.id}`} className="btn ghost small block">
+                {twin.kind === 'lesson' ? '去读图文课程' : '去玩互动演示'}
+              </Link>
+            </div>
+          )}
           <div className="side-card">
             <h3>操作提示</h3>
             <ul className="tips-list">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import { formatTime } from '../utils/time.js'
@@ -184,7 +185,17 @@ export default function Announcements() {
       {loading && !data ? (
         <div className="empty-state">正在读取公告…</div>
       ) : announcements.length === 0 ? (
-        <div className="empty-state">还没有公告，先去看看演示吧。</div>
+        <div className="empty-state">
+          <p>还没有公告，先去看看演示吧。</p>
+          <div className="empty-actions">
+            <Link to="/s/optics" className="btn primary small">
+              去看光学实验
+            </Link>
+            <Link to="/contact" className="btn ghost small">
+              联系站长
+            </Link>
+          </div>
+        </div>
       ) : (
         <div className="announcement-list">
           {announcements.map((a) => (

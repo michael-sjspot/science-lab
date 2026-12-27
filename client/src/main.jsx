@@ -17,3 +17,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>,
 )
+
+requestAnimationFrame(() => {
+  window.__appReady = true
+})

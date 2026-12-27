@@ -224,7 +224,17 @@ export default function Mailbox() {
             {loading ? (
               <div className="empty-mini">正在加载…</div>
             ) : messages.length === 0 ? (
-              <div className="empty-mini">{box === 'inbox' ? '还没有收到信。' : '还没有寄出过信。'}</div>
+              <div className="empty-state">
+                <p>{box === 'inbox' ? '还没有收到信。' : '还没有寄出过信。'}</p>
+                <div className="empty-actions">
+                  <button type="button" className="btn primary small" onClick={() => setBox('compose')}>
+                    写一封信
+                  </button>
+                  <Link to="/contact" className="btn ghost small">
+                    联系站长
+                  </Link>
+                </div>
+              </div>
             ) : (
               messages.map((m) => (
                 <button

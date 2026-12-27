@@ -27,6 +27,21 @@ for (let i = 0; i < 40; i += 1) {
 const health = await call('/api/health')
 check('GET /api/health', health.status === 200 && health.data.ok === true)
 
+const healthRes = await fetch(`${BASE}/api/health`)
+check('安全头 X-Content-Type-Options', healthRes.headers.get('x-content-type-options') === 'nosniff')
+check('不暴露 X-Powered-By', !healthRes.headers.get('x-powered-by'))
+
+const robots = await fetch(`${BASE}/robots.txt`)
+const robotsText = await robots.text()
+check('GET /robots.txt', robots.status === 200 && robotsText.includes('Sitemap:'))
+
+const sitemap = await fetch(`${BASE}/sitemap.xml`)
+const sitemapText = await sitemap.text()
+check('GET /sitemap.xml', sitemap.status === 200 && sitemapText.includes('<urlset'))
+
+const shop = await call('/api/shop')
+check('商店已上架商品', shop.status === 200 && shop.data.items.filter((i) => i.active).length >= 12, `active=${shop.data.items?.filter((i) => i.active).length}`)
+
 const ann = await call('/api/announcements')
 check('GET /api/announcements（含迁移数据）', ann.status === 200 && ann.data.announcements.length >= 1, ann.data.announcements?.[0]?.title)
 

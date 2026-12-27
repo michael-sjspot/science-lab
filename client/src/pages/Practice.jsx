@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
-import { SUBJECTS, demosOfSubject, knowledgeOfSubject, countKnowledge } from '../data/subjects.js'
+import { SUBJECTS, demosOfSubject, knowledgeOfSubject, countKnowledge, groupCourseRows } from '../data/subjects.js'
 import { countQuestions, questionsForDemo, ALL_QUESTIONS } from '../data/questions.js'
 import { formatTime } from '../utils/time.js'
 
@@ -99,7 +99,7 @@ export default function Practice() {
         <div className="practice-hero-panel">
           <div className="practice-hero-number">
             <strong>{ALL_QUESTIONS.length}</strong>
-            <span>道课程题</span>
+            <span>道带解析精选题</span>
           </div>
           <div className="practice-hero-number">
             <strong>{SUBJECTS.length}</strong>
@@ -139,7 +139,7 @@ export default function Practice() {
                   <span className="practice-subject-icon">{subject.icon}</span>
                   <div>
                     <h3>{subject.name}练习</h3>
-                    <p>{countQuestions(subject.id)} 道题 · {countKnowledge(subject.id)} 个知识点 · {subject.demos.length} 节课程</p>
+                    <p>{countQuestions(subject.id)} 道精选题 · {groupCourseRows(demosOfSubject(subject.id)).length} 个知识主题 · {countKnowledge(subject.id)} 个知识点</p>
                   </div>
                 </div>
 
@@ -335,7 +335,15 @@ export default function Practice() {
             <div className="empty-state">正在加载练习记录…</div>
           ) : !data?.recent?.length ? (
             <div className="empty-state">
-              还没有完成过练习。选一个学科做一组，成绩会自动记录在这里。
+              <p>还没有完成过练习。选一个学科做一组，成绩会自动记录在这里。</p>
+              <div className="empty-actions">
+                <Link to="/practice/optics" className="btn primary small">
+                  去做一组光学练习
+                </Link>
+                <Link to="/practice/physics" className="btn ghost small">
+                  去做物理练习
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="practice-history">

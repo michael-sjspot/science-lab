@@ -38,6 +38,18 @@ await waitForServer()
 const health = await call('/api/health')
 check('GET /api/health', health.status === 200 && health.data.ok)
 
+const healthRes = await fetch(`${BASE}/api/health`)
+check('安全头 X-Content-Type-Options', healthRes.headers.get('x-content-type-options') === 'nosniff')
+check('不暴露 X-Powered-By', !healthRes.headers.get('x-powered-by'))
+
+const robots = await fetch(`${BASE}/robots.txt`)
+const robotsText = await robots.text()
+check('GET /robots.txt', robots.status === 200 && robotsText.includes('Sitemap:') && robotsText.includes('Disallow: /api/'))
+
+const sitemap = await fetch(`${BASE}/sitemap.xml`)
+const sitemapText = await sitemap.text()
+check('GET /sitemap.xml', sitemap.status === 200 && sitemapText.includes('<urlset') && sitemapText.includes('/s/optics/lens'))
+
 const ann = await call('/api/announcements')
 check('GET /api/announcements', ann.status === 200 && Array.isArray(ann.data.announcements))
 
@@ -60,12 +72,22 @@ check('GET /api/badges', badges.status === 200 && badges.data.badges.length > 0)
 
 const shop = await call('/api/shop', { token })
 check('GET /api/shop', shop.status === 200 && shop.data.items.length >= 1 && !!shop.data.economy)
+check('商店商品充足', shop.data.items.filter((i) => i.active).length >= 12, `active=${shop.data.items.filter((i) => i.active).length}`)
 
 const demo = await call('/api/progress/lens', { method: 'POST', token })
 check('POST /api/progress/:demoId', demo.status === 200 && !!demo.data.rewards)
 
 const progress = await call('/api/progress', { token })
 check('GET /api/progress', progress.status === 200 && progress.data.progress.length === 1)
+
+const today = await call('/api/today', { token })
+check(
+  'GET /api/today',
+  today.status === 200 &&
+    today.data.tasks.length === 3 &&
+    today.data.stats.demos === 1 &&
+    today.data.tasks.find((t) => t.key === 'demo')?.done === true,
+)
 
 const purchase = await call(`/api/shop/items/${shop.data.items.find((i) => i.active)?.id}/buy`, {
   method: 'POST',

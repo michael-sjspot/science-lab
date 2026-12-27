@@ -13,10 +13,37 @@ const SHOP_EFFECTS = ['cosmetic', 'exp_boost', 'coin_boost', 'both_boost', 'luck
 const USER_PUBLIC =
   'SELECT id, username, email, bio, is_admin, is_vice_admin, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users'
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+}
+
+function withSecurityHeaders(response, extraHeaders = {}) {
+  const headers = new Headers(response.headers)
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(name)) headers.set(name, value)
+  }
+  for (const [name, value] of Object.entries(extraHeaders)) {
+    headers.set(name, value)
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...SECURITY_HEADERS,
+    },
   })
 
 const fail = (message, status = 400) => json({ error: message }, status)
@@ -361,6 +388,7 @@ function openEventStream(ctx) {
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
       'X-Accel-Buffering': 'no',
+      ...SECURITY_HEADERS,
     },
   })
 }
@@ -405,6 +433,42 @@ route('GET', '/api/progress', async (ctx) => {
     ctx.user.id,
   )
   return json({ progress })
+})
+
+/* ---------------- 今日任务（只读统计） ---------------- */
+
+route('GET', '/api/today', async (ctx) => {
+  const id = ctx.user.id
+  const stats = await ctx.db.get(
+    `SELECT date('now', '+8 hours') AS day,
+      (SELECT COUNT(*) FROM progress WHERE user_id = ? AND date(last_seen_at, '+8 hours') = date('now', '+8 hours')) AS demos,
+      (SELECT COUNT(*) FROM practice_attempts WHERE user_id = ? AND date(created_at, '+8 hours') = date('now', '+8 hours')) AS attempts,
+      (SELECT COUNT(*) FROM posts WHERE user_id = ? AND date(created_at, '+8 hours') = date('now', '+8 hours')) AS posts,
+      (SELECT COUNT(*) FROM experiments WHERE user_id = ? AND date(created_at, '+8 hours') = date('now', '+8 hours')) AS experiments`,
+    id,
+    id,
+    id,
+    id,
+  )
+  const safe = {
+    demos: stats?.demos || 0,
+    attempts: stats?.attempts || 0,
+    posts: stats?.posts || 0,
+    experiments: stats?.experiments || 0,
+  }
+  const shared = safe.posts + safe.experiments
+  const tasks = [
+    { key: 'demo', label: '打开一个演示或课程', count: safe.demos, target: 1, url: '/s/optics' },
+    { key: 'practice', label: '完成一组随堂练习', count: safe.attempts, target: 1, url: '/practice' },
+    { key: 'share', label: '发帖或保存一次工坊实验', count: shared, target: 1, url: '/workshop' },
+  ].map((task) => ({ ...task, done: task.count >= task.target }))
+  return json({
+    date: stats?.day || '',
+    stats: safe,
+    tasks,
+    completed: tasks.filter((t) => t.done).length,
+    total: tasks.length,
+  })
 })
 
 /* ---------------- 随堂练习 ---------------- */
@@ -1526,8 +1590,20 @@ export default {
     const url = new URL(request.url)
 
     if (!url.pathname.startsWith('/api/')) {
-      if (env.ASSETS) return env.ASSETS.fetch(request)
-      return new Response('Not Found', { status: 404 })
+      if (!env.ASSETS) return new Response('Not Found', { status: 404, headers: SECURITY_HEADERS })
+      const assetResponse = await env.ASSETS.fetch(request)
+      const pathname = url.pathname
+      const extra = {}
+      if (pathname.startsWith('/assets/')) {
+        // Vite 构建产物带内容哈希，可长期强缓存。
+        extra['Cache-Control'] = 'public, max-age=31536000, immutable'
+      } else if (pathname === '/sitemap.xml' || pathname === '/robots.txt' || pathname === '/og-cover.png') {
+        extra['Cache-Control'] = 'public, max-age=3600'
+      } else if (pathname === '/' || pathname.endsWith('.html') || !/\.[a-z0-9]+$/i.test(pathname)) {
+        // HTML 与 SPA 兜底不缓存，保证发版后立即生效。
+        extra['Cache-Control'] = 'no-cache'
+      }
+      return withSecurityHeaders(assetResponse, extra)
     }
 
     if (!env.JWT_SECRET) {
