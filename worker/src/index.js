@@ -11,7 +11,7 @@ const SHOP_CATEGORIES = ['学习用品', '实验器材', '收藏', '礼包']
 const SHOP_EFFECTS = ['cosmetic', 'exp_boost', 'coin_boost', 'both_boost', 'lucky_bag']
 
 const USER_PUBLIC =
-  'SELECT id, username, email, bio, is_admin, is_vice_admin, coins, exp, showcase_item_id, created_at, last_seen_at FROM users'
+  'SELECT id, username, email, bio, is_admin, is_vice_admin, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users'
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -118,7 +118,7 @@ function touchUser(db, id) {
 async function onlineUsers(db) {
   return db.all(
     `SELECT id, username FROM users
-     WHERE last_seen_at >= datetime('now', '-60 seconds')
+     WHERE is_banned = 0 AND last_seen_at >= datetime('now', '-60 seconds')
      ORDER BY username COLLATE NOCASE`,
   )
 }
@@ -190,6 +190,7 @@ route('POST', '/api/auth/login', async (ctx) => {
   if (!user) return fail('用户名或密码不正确', 401)
   const check = await ctx.auth.verifyPassword(password, user.password_hash)
   if (!check.ok) return fail('用户名或密码不正确', 401)
+  if (user.is_banned) return json({ error: '该账号已被封禁，无法登录', banned: true }, 403)
 
   // 旧的 bcrypt 哈希在登录成功后自动升级为 PBKDF2
   if (check.needsRehash) {
@@ -197,11 +198,11 @@ route('POST', '/api/auth/login', async (ctx) => {
     await db.run('UPDATE users SET password_hash = ? WHERE id = ?', hash, user.id)
   }
 
-  const { id, email, bio, is_admin, is_vice_admin, coins, exp, created_at } = user
+  const { id, email, bio, is_admin, is_vice_admin, is_banned, coins, exp, created_at } = user
   await touchUser(db, user.id)
   return json({
     token: await ctx.auth.signToken(user),
-    user: { id, username: user.username, email, bio, is_admin, is_vice_admin, coins, exp, created_at },
+    user: { id, username: user.username, email, bio, is_admin, is_vice_admin, is_banned, coins, exp, created_at },
   })
 }, { auth: 'none' })
 
@@ -221,6 +222,25 @@ route('PATCH', '/api/auth/profile', async (ctx) => {
 
   await db.run('UPDATE users SET bio = ? WHERE id = ?', bio, current.id)
   return json({ user: await db.get(`${USER_PUBLIC} WHERE id = ?`, current.id) })
+})
+
+route('PATCH', '/api/auth/password', async (ctx) => {
+  const { db, body } = ctx
+  const currentPassword = String(body?.currentPassword ?? body?.oldPassword ?? '')
+  const newPassword = String(body?.newPassword ?? body?.password ?? '')
+
+  if (!currentPassword) return fail('请输入当前密码')
+  if (newPassword.length < 6) return fail('新密码至少 6 位')
+  if (newPassword === currentPassword) return fail('新密码不能与当前密码相同')
+
+  const current = await db.get('SELECT * FROM users WHERE id = ?', ctx.user.id)
+  if (!current) return fail('用户不存在', 404)
+  const check = await ctx.auth.verifyPassword(currentPassword, current.password_hash)
+  if (!check.ok) return fail('当前密码不正确')
+
+  const hash = await ctx.auth.hashPassword(newPassword)
+  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', hash, current.id)
+  return json({ ok: true })
 })
 
 /* ---------------- 实时推送（SSE） ---------------- */
@@ -349,7 +369,12 @@ route('GET', '/api/stream', async (ctx) => {
   const token = ctx.url.searchParams.get('token') || ''
   const payload = await ctx.auth.verifyToken(token)
   if (!payload) return fail('请先登录', 401)
-  return openEventStream({ ...ctx, user: payload })
+  const current = await ctx.db.get('SELECT id, username, is_banned FROM users WHERE id = ?', payload.id)
+  if (!current) return fail('用户不存在', 401)
+  if (current.is_banned) {
+    return json({ error: '账号已被封禁，无法继续使用', banned: true }, 403)
+  }
+  return openEventStream({ ...ctx, user: current })
 }, { auth: 'none' })
 
 /* ---------------- 学习进度 ---------------- */
@@ -1155,6 +1180,9 @@ route('GET', '/api/users/:username', async (ctx) => {
   if (!target) return fail('用户不存在', 404)
 
   const isSelf = ctx.user?.id === target.id
+  const viewer = ctx.user ? await db.get(`${USER_PUBLIC} WHERE id = ?`, ctx.user.id) : null
+  const managerView = !!(viewer?.is_admin || viewer?.is_vice_admin)
+  const canBan = managerView && !isSelf && !target.is_admin
   const [badges, badgeStats] = await Promise.all([
     ctx.badges.earnedBadgeList(target.id),
     ctx.badges.buildStats(target.id),
@@ -1181,7 +1209,11 @@ route('GET', '/api/users/:username', async (ctx) => {
       online,
       is_admin: !!target.is_admin,
       is_vice_admin: !!target.is_vice_admin,
+      is_banned: !!target.is_banned,
+      banned_at: managerView ? target.banned_at || null : null,
+      ban_reason: managerView ? target.ban_reason || '' : '',
     },
+    can_ban: canBan,
     stats: {
       posts: posts.n,
       experiments: experiments.n,
@@ -1206,7 +1238,7 @@ route('GET', '/api/users/:username', async (ctx) => {
 
 async function isOnline(db, id) {
   const row = await db.get(
-    `SELECT 1 AS x FROM users WHERE id = ? AND last_seen_at >= datetime('now', '-60 seconds')`,
+    `SELECT 1 AS x FROM users WHERE id = ? AND is_banned = 0 AND last_seen_at >= datetime('now', '-60 seconds')`,
     id,
   )
   return !!row
@@ -1217,7 +1249,8 @@ route('GET', '/api/admin/users', async (ctx) => {
   if (guard.error) return guard.error
 
   const rows = await ctx.db.all(
-    `SELECT u.id, u.username, u.email, u.bio, u.is_admin, u.is_vice_admin, u.created_at, u.last_seen_at,
+    `SELECT u.id, u.username, u.email, u.bio, u.is_admin, u.is_vice_admin,
+       u.is_banned, u.banned_at, u.ban_reason, u.banned_by, u.created_at, u.last_seen_at,
        (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count,
        (SELECT COUNT(*) FROM experiments e WHERE e.user_id = u.id) AS experiment_count,
        (SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) AS comment_count
@@ -1229,6 +1262,7 @@ route('GET', '/api/admin/users', async (ctx) => {
       online: await isOnline(ctx.db, u.id),
       is_admin: !!u.is_admin,
       is_vice_admin: !!u.is_vice_admin,
+      is_banned: !!u.is_banned,
     })),
   )
   return json({ users, withEmail: users.filter((u) => u.email).length, total: users.length })
@@ -1252,6 +1286,55 @@ route('PATCH', '/api/admin/users/:id/vice-admin', async (ctx) => {
   return json({
     ok: true,
     user: { id: target.id, username: target.username, is_admin: false, is_vice_admin: enabled },
+  })
+})
+
+route('PATCH', '/api/admin/users/:id/ban', async (ctx) => {
+  const guard = await requireManager(ctx)
+  if (guard.error) return guard.error
+
+  const id = Number(ctx.params.id)
+  if (!Number.isInteger(id) || id <= 0) return fail('用户不存在', 404)
+
+  const me = guard.me
+  const target = await ctx.db.get(`${USER_PUBLIC} WHERE id = ?`, id)
+  if (!target) return fail('用户不存在', 404)
+  if (target.id === me.id) return fail('不能封禁自己的账号')
+  if (target.is_admin) {
+    return fail(me.is_admin ? '站长账号不能被封禁' : '副站长不能封禁站长', 403)
+  }
+
+  const banned = ctx.body?.banned
+  if (typeof banned !== 'boolean') return fail('请指定要封禁还是解除封禁')
+  const reason = String(ctx.body?.reason || '').trim()
+  if (reason.length > 100) return fail('封禁原因最多 100 个字')
+
+  await ctx.db.run(
+    `UPDATE users
+     SET is_banned = ?, banned_at = CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END,
+       ban_reason = ?, banned_by = CASE WHEN ? = 1 THEN ? ELSE NULL END
+     WHERE id = ?`,
+    banned ? 1 : 0,
+    banned ? 1 : 0,
+    banned ? reason || null : null,
+    banned ? 1 : 0,
+    me.id,
+    id,
+  )
+
+  const updated = await ctx.db.get(`${USER_PUBLIC} WHERE id = ?`, id)
+  return json({
+    ok: true,
+    user: {
+      id: updated.id,
+      username: updated.username,
+      is_admin: !!updated.is_admin,
+      is_vice_admin: !!updated.is_vice_admin,
+      is_banned: !!updated.is_banned,
+      banned_at: updated.banned_at || null,
+      ban_reason: updated.ban_reason || '',
+      banned_by: updated.banned_by || null,
+    },
   })
 })
 
@@ -1482,6 +1565,13 @@ export default {
       if (!user && match.route.auth === 'required') {
         const hasHeader = (request.headers.get('authorization') || '').startsWith('Bearer ')
         return fail(hasHeader ? '登录已过期，请重新登录' : '请先登录', 401)
+      }
+      if (user) {
+        const current = await db.get('SELECT id, is_banned FROM users WHERE id = ?', user.id)
+        if (!current && match.route.auth === 'required') return fail('用户不存在', 401)
+        if (current?.is_banned) {
+          return json({ error: '账号已被封禁，无法继续使用', banned: true }, 403)
+        }
       }
     }
 

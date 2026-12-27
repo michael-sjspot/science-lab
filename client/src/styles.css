@@ -2494,6 +2494,11 @@ input[type='range']::-moz-range-thumb {
   color: #4338ca;
 }
 
+.role-tag.banned {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .online-tag {
   padding: 3px 9px;
   border-radius: 999px;

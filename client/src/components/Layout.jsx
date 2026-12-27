@@ -72,6 +72,12 @@ export default function Layout() {
   }, [refreshPending])
 
   useEffect(() => {
+    const onBanned = (event) => setToast(event.detail || '账号已被封禁')
+    window.addEventListener('auth-banned', onBanned)
+    return () => window.removeEventListener('auth-banned', onBanned)
+  }, [])
+
+  useEffect(() => {
     const onBadgesEarned = (event) => {
       const names = (event.detail || []).map((b) => b.name).filter(Boolean)
       if (names.length) setToast(`解锁新勋章：${names.join('、')}`)
@@ -116,7 +122,11 @@ export default function Layout() {
                 ? '站长已任命你为副站长'
                 : notification.type === 'vice-admin-revoked'
                   ? '你的副站长权限已被取消'
-                  : '好友动态有更新'
+                  : notification.type === 'banned'
+                    ? '你的账号已被封禁'
+                    : notification.type === 'unbanned'
+                      ? '你的账号已被解除封禁'
+                      : '好友动态有更新'
     setToast(text)
     refreshPending()
     refreshUnread()

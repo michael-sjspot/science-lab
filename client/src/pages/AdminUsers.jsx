@@ -34,6 +34,7 @@ export default function AdminUsers() {
   const [selected, setSelected] = useState(() => new Set())
   const [msg, setMsg] = useState('')
   const [roleBusy, setRoleBusy] = useState(0)
+  const [banBusy, setBanBusy] = useState(0)
 
   const load = useCallback(() => {
     if (!user) {
@@ -106,6 +107,33 @@ export default function AdminUsers() {
       notify(err.message)
     } finally {
       setRoleBusy(0)
+    }
+  }
+
+  const toggleBan = async (u) => {
+    if (u.is_admin) return
+    let reason = ''
+    if (!u.is_banned) {
+      const input = window.prompt('封禁原因（可选，最多 100 字）', '')
+      if (input === null) return
+      reason = input.trim()
+      if (reason.length > 100) return notify('封禁原因最多 100 个字。')
+    }
+    setBanBusy(u.id)
+    try {
+      const d = await api(`/api/admin/users/${u.id}/ban`, {
+        method: 'PATCH',
+        body: { banned: !u.is_banned, reason },
+      })
+      setData((prev) => ({
+        ...prev,
+        users: prev.users.map((x) => (x.id === u.id ? { ...x, ...d.user } : x)),
+      }))
+      notify(d.user.is_banned ? `已封禁 ${u.username}。` : `已解除 ${u.username} 的封禁。`)
+    } catch (err) {
+      notify(err.message)
+    } finally {
+      setBanBusy(0)
     }
   }
 
@@ -267,6 +295,7 @@ export default function AdminUsers() {
                 <th className="num-col">帖子</th>
                 <th className="num-col">实验</th>
                 <th>副站长</th>
+                <th>封禁</th>
               </tr>
             </thead>
             <tbody>
@@ -287,6 +316,7 @@ export default function AdminUsers() {
                       <Link to={`/u/${encodeURIComponent(u.username)}`}>{u.username}</Link>
                       {u.is_admin && <span className="role-tag small">站长</span>}
                       {!u.is_admin && u.is_vice_admin && <span className="role-tag small vice">副站长</span>}
+                      {u.is_banned && <span className="role-tag banned small">已封禁</span>}
                       {u.online && <span className="online-tag">在线</span>}
                     </div>
                   </td>
@@ -314,11 +344,24 @@ export default function AdminUsers() {
                       </button>
                     )}
                   </td>
+                  <td>
+                    {u.is_admin ? (
+                      <span className="admin-missing">最高权限</span>
+                    ) : (
+                      <button
+                        className={`btn ghost small${u.is_banned ? '' : ' danger'}`}
+                        onClick={() => toggleBan(u)}
+                        disabled={banBusy === u.id}
+                      >
+                        {banBusy === u.id ? '处理中…' : u.is_banned ? '解除封禁' : '封禁账号'}
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="admin-empty">
+                  <td colSpan={9} className="admin-empty">
                     没有匹配的用户。
                   </td>
                 </tr>

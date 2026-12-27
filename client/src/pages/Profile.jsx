@@ -25,6 +25,13 @@ export default function Profile() {
 
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({ bio: '' })
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' })
+  const [passwordMsg, setPasswordMsg] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
+  const [banOpen, setBanOpen] = useState(false)
+  const [banReason, setBanReason] = useState('')
+  const [banBusy, setBanBusy] = useState(false)
   const [redeemCode, setRedeemCode] = useState('')
   const [redeemMsg, setRedeemMsg] = useState('')
   const [roleBusy, setRoleBusy] = useState(false)
@@ -82,6 +89,48 @@ export default function Profile() {
       setMsg(err.message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  const changePassword = async (e) => {
+    e.preventDefault()
+    setPasswordMsg('')
+    if (!passwordForm.current) return setPasswordMsg('请输入当前密码')
+    if (passwordForm.next.length < 6) return setPasswordMsg('新密码至少 6 位')
+    if (passwordForm.next !== passwordForm.confirm) return setPasswordMsg('两次输入的新密码不一致')
+    setPasswordBusy(true)
+    try {
+      await api('/api/auth/password', {
+        method: 'PATCH',
+        body: { currentPassword: passwordForm.current, newPassword: passwordForm.next },
+      })
+      setPasswordForm({ current: '', next: '', confirm: '' })
+      setPasswordMsg('密码已修改，下次登录请使用新密码。')
+    } catch (err) {
+      setPasswordMsg(err.message)
+    } finally {
+      setPasswordBusy(false)
+    }
+  }
+
+  const setBanStatus = async (banned) => {
+    if (!data?.user) return
+    setBanBusy(true)
+    setMsg('')
+    try {
+      const reason = banned ? banReason.trim() : ''
+      await api(`/api/admin/users/${data.user.id}/ban`, {
+        method: 'PATCH',
+        body: { banned, reason },
+      })
+      setBanOpen(false)
+      setBanReason('')
+      setMsg(banned ? `已封禁 ${data.user.username}。` : `已解除 ${data.user.username} 的封禁。`)
+      await load()
+    } catch (err) {
+      setMsg(err.message)
+    } finally {
+      setBanBusy(false)
     }
   }
 
@@ -150,6 +199,7 @@ export default function Profile() {
             <h1>{profile.username}</h1>
             {profile.is_admin && <span className="role-tag">站长</span>}
             {!profile.is_admin && profile.is_vice_admin && <span className="role-tag vice">副站长</span>}
+            {profile.is_banned && <span className="role-tag banned">已封禁</span>}
             {profile.online && <span className="online-tag">在线</span>}
             <span className="level-pill">
               Lv.{data.level.level} · {data.level.title}
@@ -163,6 +213,8 @@ export default function Profile() {
           <p className="profile-bio">{profile.bio || '这个人还没有写简介。'}</p>
           <div className="profile-meta">
             <span>加入于 {formatTime(profile.created_at)}</span>
+            {profile.is_banned && profile.banned_at && <span>封禁于 {formatTime(profile.banned_at)}</span>}
+            {profile.is_banned && profile.ban_reason && <span>封禁原因：{profile.ban_reason}</span>}
           </div>
         </div>
 
@@ -180,6 +232,15 @@ export default function Profile() {
               </Link>
               <button className="btn primary small" onClick={() => setEditing((v) => !v)}>
                 {editing ? '收起编辑' : '编辑资料'}
+              </button>
+              <button
+                className="btn ghost small"
+                onClick={() => {
+                  setPasswordOpen((v) => !v)
+                  setPasswordMsg('')
+                }}
+              >
+                {passwordOpen ? '收起密码修改' : '修改密码'}
               </button>
               {profile.is_admin && (
                 <>
@@ -231,6 +292,16 @@ export default function Profile() {
                   {roleBusy ? '处理中…' : profile.is_vice_admin ? '取消副站长' : '设为副站长'}
                 </button>
               )}
+              {data.can_ban &&
+                (profile.is_banned ? (
+                  <button className="btn ghost small" onClick={() => setBanStatus(false)} disabled={banBusy}>
+                    {banBusy ? '处理中…' : '解除封禁'}
+                  </button>
+                ) : (
+                  <button className="btn ghost danger small" onClick={() => setBanOpen((v) => !v)} disabled={banBusy}>
+                    {banOpen ? '取消封禁' : '封禁账号'}
+                  </button>
+                ))}
             </>
           )}
         </div>
@@ -259,6 +330,101 @@ export default function Profile() {
               取消
             </button>
             <span className="form-hint">简介会展示在你的个人主页上，最多 200 个字。</span>
+          </div>
+        </form>
+      )}
+
+      {passwordOpen && data.is_self && (
+        <form className="panel profile-edit" onSubmit={changePassword}>
+          <h3>修改密码</h3>
+          <label>
+            当前密码
+            <input
+              type="password"
+              value={passwordForm.current}
+              onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
+              placeholder="请输入当前使用的密码"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+          <label>
+            新密码
+            <input
+              type="password"
+              value={passwordForm.next}
+              onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })}
+              placeholder="至少 6 位"
+              autoComplete="new-password"
+              minLength={6}
+              required
+            />
+          </label>
+          <label>
+            确认新密码
+            <input
+              type="password"
+              value={passwordForm.confirm}
+              onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
+              placeholder="再输入一次新密码"
+              autoComplete="new-password"
+              minLength={6}
+              required
+            />
+          </label>
+          {passwordMsg && <p className="form-hint">{passwordMsg}</p>}
+          <div className="panel-actions">
+            <button className="btn primary small" disabled={passwordBusy}>
+              {passwordBusy ? '保存中…' : '确认修改'}
+            </button>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => {
+                setPasswordOpen(false)
+                setPasswordMsg('')
+                setPasswordForm({ current: '', next: '', confirm: '' })
+              }}
+            >
+              取消
+            </button>
+          </div>
+        </form>
+      )}
+
+      {banOpen && data.can_ban && !profile.is_banned && (
+        <form
+          className="panel profile-edit"
+          onSubmit={(e) => {
+            e.preventDefault()
+            setBanStatus(true)
+          }}
+        >
+          <h3>封禁 {profile.username}</h3>
+          <p className="form-hint">封禁后该账号将无法登录或继续使用，随时可以解除封禁。</p>
+          <label>
+            封禁原因（可选）
+            <input
+              value={banReason}
+              onChange={(e) => setBanReason(e.target.value)}
+              placeholder="例如：多次发布违规内容"
+              maxLength={100}
+            />
+          </label>
+          <div className="panel-actions">
+            <button className="btn ghost danger small" disabled={banBusy}>
+              {banBusy ? '处理中…' : '确认封禁'}
+            </button>
+            <button
+              type="button"
+              className="btn ghost small"
+              onClick={() => {
+                setBanOpen(false)
+                setBanReason('')
+              }}
+            >
+              取消
+            </button>
           </div>
         </form>
       )}

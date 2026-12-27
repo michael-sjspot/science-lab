@@ -38,14 +38,32 @@ const insertUser = db.prepare(
   'INSERT INTO users (username, password_hash, email) VALUES (?, ?, ?)',
 )
 const findUserById = db.prepare(
-  'SELECT id, username, email, bio, is_admin, is_vice_admin, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE id = ?',
+  'SELECT id, username, email, bio, is_admin, is_vice_admin, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE id = ?',
 )
 const findUserByUsername = db.prepare(
-  'SELECT id, username, email, bio, is_admin, is_vice_admin, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE username = ?',
+  'SELECT id, username, email, bio, is_admin, is_vice_admin, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE username = ?',
 )
 const findUserByEmail = db.prepare('SELECT id FROM users WHERE lower(email) = lower(?)')
 const updateBio = db.prepare('UPDATE users SET bio = ? WHERE id = ?')
+const updatePassword = db.prepare('UPDATE users SET password_hash = ? WHERE id = ?')
 const touchUser = db.prepare("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?")
+
+// 被封禁账号的旧 token 立即失效，避免继续调用任何需要登录的接口
+app.use((req, res, next) => {
+  const header = req.headers.authorization || ''
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null
+  if (token) {
+    const payload = verifyToken(token)
+    if (payload) {
+      const me = findUserById.get(payload.id)
+      if (!me) return res.status(401).json({ error: '用户不存在' })
+      if (me.is_banned) {
+        return res.status(403).json({ error: '账号已被封禁，无法继续使用', banned: true })
+      }
+    }
+  }
+  next()
+})
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -92,12 +110,15 @@ app.post('/api/auth/login', (req, res) => {
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
     return res.status(401).json({ error: '用户名或密码不正确' })
   }
+  if (user.is_banned) {
+    return res.status(403).json({ error: '该账号已被封禁，无法登录', banned: true })
+  }
 
-  const { id, email, bio, is_admin, is_vice_admin, coins, exp, created_at } = user
+  const { id, email, bio, is_admin, is_vice_admin, is_banned, coins, exp, created_at } = user
   touchUser.run(user.id)
   res.json({
     token: signToken(user),
-    user: { id, username: user.username, email, bio, is_admin, is_vice_admin, coins, exp, created_at },
+    user: { id, username: user.username, email, bio, is_admin, is_vice_admin, is_banned, coins, exp, created_at },
   })
 })
 
@@ -105,6 +126,24 @@ app.get('/api/auth/me', authRequired, (req, res) => {
   const user = findUserById.get(req.user.id)
   if (!user) return res.status(404).json({ error: '用户不存在' })
   res.json({ user })
+})
+
+app.patch('/api/auth/password', authRequired, (req, res) => {
+  const currentPassword = String(req.body?.currentPassword ?? req.body?.oldPassword ?? '')
+  const newPassword = String(req.body?.newPassword ?? req.body?.password ?? '')
+
+  if (!currentPassword) return res.status(400).json({ error: '请输入当前密码' })
+  if (newPassword.length < 6) return res.status(400).json({ error: '新密码至少 6 位' })
+  if (newPassword === currentPassword) return res.status(400).json({ error: '新密码不能与当前密码相同' })
+
+  const current = findUserByName.get(req.user.username)
+  if (!current) return res.status(404).json({ error: '用户不存在' })
+  if (!bcrypt.compareSync(currentPassword, current.password_hash)) {
+    return res.status(400).json({ error: '当前密码不正确' })
+  }
+
+  updatePassword.run(bcrypt.hashSync(newPassword, 10), current.id)
+  res.json({ ok: true })
 })
 
 app.patch('/api/auth/profile', authRequired, (req, res) => {
@@ -124,7 +163,7 @@ app.patch('/api/auth/profile', authRequired, (req, res) => {
 
 const listRecentlySeen = db.prepare(`
   SELECT id, username FROM users
-  WHERE last_seen_at >= datetime('now', '-60 seconds')
+  WHERE is_banned = 0 AND last_seen_at >= datetime('now', '-60 seconds')
   ORDER BY username COLLATE NOCASE
 `)
 
@@ -170,9 +209,28 @@ function broadcastAll(event, data) {
   eachLiveClient((c) => sseSend(c.res, event, data))
 }
 
+function closeUserStreams(userId, event, data) {
+  const set = liveClients.get(userId)
+  if (!set) return
+  for (const client of [...set]) {
+    if (event) sseSend(client.res, event, data)
+    try {
+      client.res.end()
+    } catch {
+      /* 连接已断开时忽略 */
+    }
+  }
+  liveClients.delete(userId)
+}
+
 app.get('/api/stream', (req, res) => {
   const payload = verifyToken(String(req.query.token || ''))
   if (!payload) return res.status(401).json({ error: '请先登录' })
+  const current = findUserById.get(payload.id)
+  if (!current) return res.status(401).json({ error: '用户不存在' })
+  if (current.is_banned) {
+    return res.status(403).json({ error: '账号已被封禁，无法继续使用', banned: true })
+  }
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
   res.setHeader('Cache-Control', 'no-cache, no-transform')
@@ -1116,7 +1174,8 @@ const countUserLikes = db.prepare(`
 const countUserInventory = db.prepare('SELECT COUNT(*) AS n FROM inventory WHERE user_id = ?')
 
 const adminUserList = db.prepare(`
-  SELECT u.id, u.username, u.email, u.bio, u.is_admin, u.is_vice_admin, u.created_at, u.last_seen_at,
+  SELECT u.id, u.username, u.email, u.bio, u.is_admin, u.is_vice_admin,
+    u.is_banned, u.banned_at, u.ban_reason, u.banned_by, u.created_at, u.last_seen_at,
     (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count,
     (SELECT COUNT(*) FROM experiments e WHERE e.user_id = u.id) AS experiment_count,
     (SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) AS comment_count
@@ -1134,6 +1193,9 @@ app.get('/api/users/:username', authOptional, (req, res) => {
   if (!target) return res.status(404).json({ error: '用户不存在' })
 
   const isSelf = req.user?.id === target.id
+  const viewer = req.user ? findUserById.get(req.user.id) : null
+  const managerView = !!(viewer?.is_admin || viewer?.is_vice_admin)
+  const canBan = managerView && !isSelf && !target.is_admin
   const badges = earnedBadgeList(target.id)
   const badgeStats = buildStats(target.id)
   const showcase = target.showcase_item_id ? selectShowcaseItem.get(target.showcase_item_id) : null
@@ -1147,7 +1209,11 @@ app.get('/api/users/:username', authOptional, (req, res) => {
       online: isUserOnline(target.id),
       is_admin: !!target.is_admin,
       is_vice_admin: !!target.is_vice_admin,
+      is_banned: !!target.is_banned,
+      banned_at: managerView ? target.banned_at || null : null,
+      ban_reason: managerView ? target.ban_reason || '' : '',
     },
+    can_ban: canBan,
     stats: {
       posts: countUserPosts.get(target.id).n,
       experiments: countUserExperiments.get(target.id).n,
@@ -1190,6 +1256,7 @@ app.get('/api/admin/users', authRequired, adminRequired, (req, res) => {
     online: isUserOnline(u.id),
     is_admin: !!u.is_admin,
     is_vice_admin: !!u.is_vice_admin,
+    is_banned: !!u.is_banned,
   }))
   res.json({
     users,
@@ -1227,6 +1294,62 @@ app.patch('/api/admin/users/:id/vice-admin', authRequired, adminRequired, (req, 
       username: target.username,
       is_admin: false,
       is_vice_admin: enabled,
+    },
+  })
+})
+
+const setBanned = db.prepare(`
+  UPDATE users
+  SET is_banned = ?, banned_at = CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END,
+    ban_reason = ?, banned_by = CASE WHEN ? = 1 THEN ? ELSE NULL END
+  WHERE id = ?
+`)
+
+app.patch('/api/admin/users/:id/ban', authRequired, managerRequired, (req, res) => {
+  const id = Number(req.params.id)
+  if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: '用户不存在' })
+
+  const me = findUserById.get(req.user.id)
+  const target = findUserById.get(id)
+  if (!target) return res.status(404).json({ error: '用户不存在' })
+  if (target.id === me.id) return res.status(400).json({ error: '不能封禁自己的账号' })
+  if (target.is_admin) {
+    return res.status(403).json({
+      error: me.is_admin ? '站长账号不能被封禁' : '副站长不能封禁站长',
+    })
+  }
+
+  const banned = req.body?.banned
+  if (typeof banned !== 'boolean') {
+    return res.status(400).json({ error: '请指定要封禁还是解除封禁' })
+  }
+  const reason = String(req.body?.reason || '').trim()
+  if (reason.length > 100) return res.status(400).json({ error: '封禁原因最多 100 个字' })
+
+  setBanned.run(banned ? 1 : 0, banned ? 1 : 0, banned ? reason || null : null, banned ? 1 : 0, me.id, id)
+
+  if (banned) {
+    closeUserStreams(
+      id,
+      'notification',
+      { type: 'banned', by: me.username, reason: reason || '' },
+    )
+  } else {
+    notifyUser(id, 'notification', { type: 'unbanned', by: me.username })
+  }
+
+  const updated = findUserById.get(id)
+  res.json({
+    ok: true,
+    user: {
+      id: updated.id,
+      username: updated.username,
+      is_admin: !!updated.is_admin,
+      is_vice_admin: !!updated.is_vice_admin,
+      is_banned: !!updated.is_banned,
+      banned_at: updated.banned_at || null,
+      ban_reason: updated.ban_reason || '',
+      banned_by: updated.banned_by || null,
     },
   })
 })

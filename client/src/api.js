@@ -25,6 +25,9 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
+    if (data.banned) {
+      window.dispatchEvent(new CustomEvent('auth-banned', { detail: data.error || '' }))
+    }
     throw new Error(data.error || `请求失败（${res.status}）`)
   }
   return data

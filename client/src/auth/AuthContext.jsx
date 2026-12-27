@@ -60,6 +60,15 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
+  useEffect(() => {
+    const onBanned = () => {
+      setToken(null)
+      setUser(null)
+    }
+    window.addEventListener('auth-banned', onBanned)
+    return () => window.removeEventListener('auth-banned', onBanned)
+  }, [])
+
   const value = useMemo(
     () => ({ user, loading, login, register, logout, updateUser }),
     [user, loading, login, register, logout, updateUser],
