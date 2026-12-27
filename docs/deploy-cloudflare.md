@@ -68,10 +68,13 @@ https://<worker 域名>/api/*       → Worker（原来的 Express 接口，数�
 
 ```bash
 npm --prefix client run build
+npx wrangler d1 migrations apply science-lab --remote   # 有新迁移时执行，幂等可重复
 npx wrangler deploy
 ```
 
 只改后端时，直接 `npx wrangler deploy` 即可。
+
+发版后可用 `node scripts/smoke-test-prod.mjs` 检查线上健康状态、robots / sitemap、安全头与商店商品数量。静态资源缓存与安全响应头由 `client/public/_headers` 控制（构建时复制到 `client/dist/_headers`），Worker 只对 `/api/*` 在代码中补充安全头与 `Cache-Control: no-store`。
 
 ## 本地开发
 
