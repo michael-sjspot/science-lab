@@ -655,22 +655,15 @@ export function questionsForDemo(demoId) {
   return ALL_QUESTIONS.filter((q) => q.demoId === demoId)
 }
 
-// 演示练习：先取该演示的题，再用学科综合题补足到 5 题；学科练习返回全部题目。
+// 演示 / 课程小测只考该演示或课程自己的题，不混入其他知识点的题目；
+// 只有完全没有专属题时才用学科综合题兜底。学科综合练习（不传 demoId）仍返回全部题目。
 export function buildPracticeSet({ subjectId, demoId, size = 5 }) {
   const pool = questionsOfSubject(subjectId)
   if (!demoId) return pool
   const own = pool.filter((q) => q.demoId === demoId)
-  if (!own.length) return pool.slice(0, size)
-  const picked = [...own]
-  const used = new Set(picked.map((q) => q.id))
-  const fill = [...pool.filter((q) => q.demoId === null), ...pool]
-  for (const q of fill) {
-    if (picked.length >= size) break
-    if (used.has(q.id)) continue
-    used.add(q.id)
-    picked.push(q)
-  }
-  return picked
+  if (own.length) return own
+  const fallback = pool.filter((q) => q.demoId === null)
+  return (fallback.length ? fallback : pool).slice(0, size)
 }
 
 export function countQuestions(subjectId) {
