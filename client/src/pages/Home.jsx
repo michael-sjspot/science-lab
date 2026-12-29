@@ -99,9 +99,9 @@ export default function Home() {
         <div className="hero-copy">
           <span className="eyebrow">交互式理科学习平台</span>
           <h1>
-            现象看得见，
+            看得见的现象，
             <br />
-            <span className="grad-text">知识</span>才记得住。
+            记得住的<span className="grad-text">知识</span>。
           </h1>
           <p className="hero-desc">
             不用背结论。拖动滑块、改变参数，亲手把物理、化学、生物、光学和数学里的规律试出来；每个知识主题都配有互动实验、图文讲解和带解析精选题。
