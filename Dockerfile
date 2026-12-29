@@ -16,6 +16,7 @@ RUN cd client && npm ci --include=dev --no-audit --no-fund \
 # 再拷源码并构建前端
 COPY client ./client
 COPY server ./server
+COPY scripts ./scripts
 
 RUN cd client && npm run build
 
