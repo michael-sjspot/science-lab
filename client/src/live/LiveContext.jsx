@@ -68,6 +68,19 @@ export function LiveProvider({ children }) {
         /* 忽略格式错误 */
       }
     })
+    es.addEventListener('site-lock', (e) => {
+      try {
+        const payload = JSON.parse(e.data)
+        if (payload?.locked) {
+          es.close()
+          window.dispatchEvent(
+            new CustomEvent('site-lock-command', { detail: payload.reason || '' }),
+          )
+        }
+      } catch {
+        /* 忽略格式错误 */
+      }
+    })
 
     // 备用心跳：即使代理缓冲了 SSE，也能维持在线状态
     const beat = () => api('/api/presence', { method: 'POST' }).catch(() => {})

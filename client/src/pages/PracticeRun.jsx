@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
-import { getSubject, getDemo } from '../data/subjects.js'
+import {
+  getSubject,
+  getDemo,
+  GRADE_ORDER,
+  subjectsForGrade,
+  demoAllowedForGrade,
+} from '../data/subjects.js'
 import { buildPracticeSet, countQuestions } from '../data/questions.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
@@ -22,13 +28,24 @@ export default function PracticeRun() {
   const demoId = searchParams.get('demo') || null
   const grade = searchParams.get('grade') || '全部'
   const { user } = useAuth()
+  // 有年级的用户只能练习自己年级的题目。
+  const lockedGrade = user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : ''
+  const effectiveGrade = lockedGrade || grade
   const subject = getSubject(subjectId)
+  const subjectAllowed =
+    !lockedGrade || subjectsForGrade(lockedGrade).some((s) => s.id === subjectId)
   const demo = demoId ? getDemo(demoId) : null
-  const effectiveDemoId = demo ? demoId : null
+  const effectiveDemoId =
+    demo && demo.subjectId === subjectId && demoAllowedForGrade(demo, effectiveGrade)
+      ? demoId
+      : null
 
   const baseSet = useMemo(
-    () => (subject ? buildPracticeSet({ subjectId: subject.id, demoId: effectiveDemoId, grade }) : []),
-    [subject?.id, effectiveDemoId, grade],
+    () =>
+      subject && subjectAllowed
+        ? buildPracticeSet({ subjectId: subject.id, demoId: effectiveDemoId, grade: effectiveGrade })
+        : [],
+    [subject?.id, subjectAllowed, effectiveDemoId, effectiveGrade],
   )
 
   const [activeSet, setActiveSet] = useState(baseSet)
@@ -107,7 +124,7 @@ export default function PracticeRun() {
       })
   }, [finished, user, total, correctCount, answers, activeSet, subjectId])
 
-  if (!subject) return <Navigate to="/practice" replace />
+  if (!subject || !subjectAllowed) return <Navigate to="/practice" replace />
 
   const restart = (list = baseSet) => {
     setActiveSet(list)
@@ -133,9 +150,9 @@ export default function PracticeRun() {
     else setIndex((i) => i + 1)
   }
 
-  const title = demo
+  const title = demo && effectiveDemoId
     ? `${demo.title} · ${demo.kind === 'lesson' ? '课程小测' : '随堂小测'}`
-    : `${subject.name}随堂练习`
+    : `${effectiveGrade !== '全部' ? `${effectiveGrade} · ` : ''}${subject.name}随堂练习`
   const percent = total ? Math.round((correctCount / total) * 100) : 0
 
   if (finished) {
@@ -241,7 +258,7 @@ export default function PracticeRun() {
                     )}
                   </div>
                   <p className="review-explain">{q.explanation}</p>
-                  {q.demoId && (
+                  {q.demoId && getDemo(q.demoId) && (
                     <Link to={`/s/${q.subjectId}/${q.demoId}`} className="review-demo-link">
                       去「{getDemo(q.demoId)?.title || q.demoId}」演示里看一看 →
                     </Link>
@@ -259,7 +276,9 @@ export default function PracticeRun() {
     return (
       <div className="page">
         <div className="empty-state">
-          这个学科暂时没有练习题。
+          {lockedGrade
+            ? `${lockedGrade}的${subject.name}暂时没有可用的练习题，可以回到练习首页选择其他学科。`
+            : '这个学科暂时没有练习题。'}
           <div style={{ marginTop: 14 }}>
             <Link to="/practice" className="btn ghost small">
               返回练习
@@ -359,7 +378,7 @@ export default function PracticeRun() {
       </section>
 
       <p className="practice-tip">
-        本学科共 {countQuestions(subject.id)} 道题；想换一组可以回到<Link to="/practice">练习首页</Link>。
+        {effectiveGrade !== '全部' ? `${effectiveGrade}` : '本学科'}共 {countQuestions(subject.id, effectiveGrade)} 道题；想换一组可以回到<Link to="/practice">练习首页</Link>。
       </p>
     </div>
   )

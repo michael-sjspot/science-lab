@@ -24,7 +24,19 @@ import { CHINESE_PRIMARY_G6 } from './lessons-chinese-g6.js'
 import { ENGLISH_PRIMARY_G6 } from './lessons-english-g6.js'
 import { SCIENCE_PRIMARY_G6 } from './lessons-science-g6.js'
 import { MORALITY_PRIMARY_G6 } from './lessons-morality-g6.js'
-import { LESSON_GRADES } from './grades.js'
+import { CHINESE_PRIMARY_G6_2 } from './lessons-chinese-g6-2.js'
+import { CHINESE_JUNIOR_G7 } from './lessons-chinese-g7.js'
+import { ENGLISH_PRIMARY_G6_2 } from './lessons-english-g6-2.js'
+import { ENGLISH_JUNIOR_G7 } from './lessons-english-g7.js'
+import { MORALITY_PRIMARY_G6_2 } from './lessons-morality-g6-2.js'
+import { MORALITY_JUNIOR_G7 } from './lessons-morality-g7.js'
+import { SCIENCE_PRIMARY_G6_2 } from './lessons-science-g6-2.js'
+import { MATH_JUNIOR_G7 } from './lessons-math-g7.js'
+import { GEOGRAPHY_PRIMARY_G6 } from './lessons-geography-g6.js'
+import { GEOGRAPHY_JUNIOR_G7 } from './lessons-geography-g7.js'
+import { HISTORY_PRIMARY_G6 } from './lessons-history-g6.js'
+import { HISTORY_JUNIOR_G7 } from './lessons-history-g7.js'
+import { LESSON_GRADES, DEMO_GRADES } from './grades.js'
 import { MORE_LAB_QUESTIONS } from './labs-more.js'
 import { LAB_QUESTIONS_PHYSICS } from './labs-physics.js'
 import { LAB_QUESTIONS_CHEMISTRY } from './labs-chemistry.js'
@@ -612,13 +624,16 @@ export const PRACTICE_SUBJECTS = [
   'physics',
   'chemistry',
   'biology',
-  'optics',
   'math',
   'chinese',
   'english',
   'science',
   'morality',
+  'geography',
+  'history',
 ]
+
+const asPhysics = (lessons) => lessons.map((lesson) => ({ ...lesson, subjectId: 'physics' }))
 
 const ALL_LESSONS = [
   ...PHYSICS_LESSONS,
@@ -627,8 +642,8 @@ const ALL_LESSONS = [
   ...CHEMISTRY_LESSONS_2,
   ...BIOLOGY_LESSONS,
   ...BIOLOGY_LESSONS_2,
-  ...OPTICS_LESSONS,
-  ...OPTICS_LESSONS_2,
+  ...asPhysics(OPTICS_LESSONS),
+  ...asPhysics(OPTICS_LESSONS_2),
   ...MATH_PRIMARY_G1,
   ...MATH_PRIMARY_G2,
   ...MATH_PRIMARY_G3,
@@ -636,20 +651,34 @@ const ALL_LESSONS = [
   ...MATH_PRIMARY_G5,
   ...MATH_PRIMARY_G6,
   ...CHINESE_PRIMARY_G6,
+  ...CHINESE_PRIMARY_G6_2,
+  ...CHINESE_JUNIOR_G7,
   ...ENGLISH_PRIMARY_G6,
+  ...ENGLISH_PRIMARY_G6_2,
+  ...ENGLISH_JUNIOR_G7,
   ...SCIENCE_PRIMARY_G6,
+  ...SCIENCE_PRIMARY_G6_2,
   ...MORALITY_PRIMARY_G6,
+  ...MORALITY_PRIMARY_G6_2,
+  ...MORALITY_JUNIOR_G7,
+  ...GEOGRAPHY_PRIMARY_G6,
+  ...GEOGRAPHY_JUNIOR_G7,
+  ...HISTORY_PRIMARY_G6,
+  ...HISTORY_JUNIOR_G7,
+  ...MATH_JUNIOR_G7,
   ...MATH_LESSONS,
   ...MATH_LESSONS_2,
   ...MATH_LESSONS_3,
   ...MATH_LESSONS_4,
 ]
 
+const lessonGradeMap = new Map(
+  ALL_LESSONS.map((lesson) => [lesson.id, lesson.grade || LESSON_GRADES[lesson.id] || '高一']),
+)
+
 const LESSON_QUESTIONS = ALL_LESSONS.flatMap((lesson) => {
-  const grade = lesson.grade || LESSON_GRADES[lesson.id] || '高一'
-  const quizzes = Array.isArray(lesson.quizzes) && lesson.quizzes.length
-    ? lesson.quizzes
-    : [lesson.quiz]
+  const grade = lessonGradeMap.get(lesson.id)
+  const quizzes = Array.isArray(lesson.quizzes) && lesson.quizzes.length ? lesson.quizzes : [lesson.quiz]
   return quizzes.filter(Boolean).map((quiz, index) => ({
     id: `${lesson.id}-q${index + 1}`,
     subjectId: lesson.subjectId,
@@ -663,7 +692,16 @@ const LESSON_QUESTIONS = ALL_LESSONS.flatMap((lesson) => {
   }))
 })
 
-export const ALL_QUESTIONS = [...QUESTION_BANK, ...LESSON_QUESTIONS]
+// 光学已合并进物理；同时为每道题补上年级信息，方便按年级组卷与限制访问。
+export const ALL_QUESTIONS = [...QUESTION_BANK, ...LESSON_QUESTIONS].map((question) => {
+  const subjectId = question.subjectId === 'optics' ? 'physics' : question.subjectId
+  const grade =
+    question.grade ||
+    (question.courseId ? lessonGradeMap.get(question.courseId) : null) ||
+    (question.demoId ? DEMO_GRADES[question.demoId] || null : null) ||
+    null
+  return { ...question, subjectId, grade }
+})
 
 export function questionsOfSubject(subjectId) {
   return ALL_QUESTIONS.filter((q) => q.subjectId === subjectId)
@@ -673,12 +711,17 @@ export function questionsForDemo(demoId) {
   return ALL_QUESTIONS.filter((q) => q.demoId === demoId)
 }
 
+export function questionsForGrade(subjectId, grade) {
+  return ALL_QUESTIONS.filter(
+    (q) => q.subjectId === subjectId && (!grade || grade === '全部' || q.grade === grade),
+  )
+}
+
 // 演示 / 课程小测只考该演示或课程自己的题，不混入其他知识点的题目；
-// 只有完全没有专属题时才用学科综合题兜底。学科综合练习（不传 demoId）仍返回全部题目。
+// 指定年级时严格只取该年级课程题，避免低年级看到高年级内容。
 export function buildPracticeSet({ subjectId, demoId, size = 5, grade = '全部' }) {
   const all = questionsOfSubject(subjectId)
-  const gradePool = grade && grade !== '全部' ? all.filter((q) => q.grade === grade) : all
-  const pool = gradePool.length ? gradePool : all
+  const pool = grade && grade !== '全部' ? all.filter((q) => q.grade === grade) : all
   if (!demoId) return pool
   const own = pool.filter((q) => q.demoId === demoId)
   if (own.length) return own
@@ -686,6 +729,6 @@ export function buildPracticeSet({ subjectId, demoId, size = 5, grade = '全部'
   return (fallback.length ? fallback : pool).slice(0, size)
 }
 
-export function countQuestions(subjectId) {
-  return questionsOfSubject(subjectId).length
+export function countQuestions(subjectId, grade = '全部') {
+  return questionsForGrade(subjectId, grade).length
 }

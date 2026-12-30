@@ -1,14 +1,20 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Routes, Route, useParams } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import AdminGate from './components/AdminGate.jsx'
 import Home from './pages/Home.jsx'
+import SiteLocked from './pages/SiteLocked.jsx'
+import { useAuth } from './auth/AuthContext.jsx'
 
 const SubjectPage = lazy(() => import('./pages/SubjectPage.jsx'))
 const DemoPage = lazy(() => import('./pages/DemoPage.jsx'))
 const Workshop = lazy(() => import('./pages/Workshop.jsx'))
 const Practice = lazy(() => import('./pages/Practice.jsx'))
 const PracticeRun = lazy(() => import('./pages/PracticeRun.jsx'))
+const Exams = lazy(() => import('./pages/Exams.jsx'))
+const ExamRun = lazy(() => import('./pages/ExamRun.jsx'))
+const Game = lazy(() => import('./pages/Game.jsx'))
+const Textbooks = lazy(() => import('./pages/Textbooks.jsx'))
 const Badges = lazy(() => import('./pages/Badges.jsx'))
 const Shop = lazy(() => import('./pages/Shop.jsx'))
 const Inventory = lazy(() => import('./pages/Inventory.jsx'))
@@ -39,17 +45,33 @@ function PageLoading() {
   )
 }
 
+function LegacyOpticsRedirect() {
+  const { demoId } = useParams()
+  return <Navigate to={demoId ? `/s/physics/${demoId}` : '/s/physics'} replace />
+}
+
 export default function App() {
+  const { site } = useAuth()
+
+  if (site.loading) return <PageLoading />
+  if (site.locked) return <SiteLocked />
+
   return (
     <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/s/optics" element={<LegacyOpticsRedirect />} />
+          <Route path="/s/optics/:demoId" element={<LegacyOpticsRedirect />} />
           <Route path="/s/:subjectId" element={<SubjectPage />} />
           <Route path="/s/:subjectId/:demoId" element={<DemoPage />} />
+          <Route path="/textbooks" element={<Textbooks />} />
           <Route path="/workshop" element={<Workshop />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/practice/:subjectId" element={<PracticeRun />} />
+          <Route path="/exams" element={<Exams />} />
+          <Route path="/exams/:subjectId/:paperId" element={<ExamRun />} />
+          <Route path="/game" element={<Game />} />
           <Route path="/badges" element={<Badges />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/inventory" element={<Inventory />} />

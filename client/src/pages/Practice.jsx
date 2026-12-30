@@ -4,10 +4,11 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import {
   SUBJECTS,
+  GRADE_ORDER,
+  subjectsForGrade,
   demosOfSubject,
   gradesOfSubject,
   knowledgeOfSubject,
-  countKnowledge,
   groupCourseRows,
 } from '../data/subjects.js'
 import { countQuestions, questionsForDemo, ALL_QUESTIONS } from '../data/questions.js'
@@ -30,11 +31,24 @@ export default function Practice() {
   const [grade, setGrade] = useState(
     () => searchParams.get('grade') || user?.grade || '全部',
   )
+  // 有年级的用户只能看到自己年级真实存在的学科与课程。
+  const lockedGrade = user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : ''
+  const practiceSubjects = useMemo(
+    () => (lockedGrade ? subjectsForGrade(lockedGrade) : SUBJECTS),
+    [lockedGrade],
+  )
 
   useEffect(() => {
     const fromUrl = searchParams.get('grade')
     setGrade(fromUrl || user?.grade || '全部')
   }, [user?.grade, searchParams])
+
+  useEffect(() => {
+    if (!practiceSubjects.length) return
+    if (!practiceSubjects.some((s) => s.id === activeSubject)) {
+      setActiveSubject(practiceSubjects[0].id)
+    }
+  }, [practiceSubjects, activeSubject])
 
   useEffect(() => {
     if (!user) {
@@ -54,9 +68,15 @@ export default function Practice() {
     return map
   }, [data])
 
-  const active = SUBJECTS.find((s) => s.id === activeSubject) || SUBJECTS[0]
+  const active = practiceSubjects.find((s) => s.id === activeSubject) || practiceSubjects[0] || SUBJECTS[0]
   const activeGrades = useMemo(() => gradesOfSubject(active.id), [active.id])
-  const effectiveGrade = grade === '全部' ? '全部' : activeGrades.includes(grade) ? grade : '全部'
+  const effectiveGrade = lockedGrade
+    ? lockedGrade
+    : grade === '全部'
+      ? '全部'
+      : activeGrades.includes(grade)
+        ? grade
+        : '全部'
   const activeDemos = useMemo(() => {
     const list = demosOfSubject(active.id)
     return effectiveGrade === '全部' ? list : list.filter((d) => d.grade === effectiveGrade)
@@ -124,6 +144,9 @@ export default function Practice() {
             >
               开始{active.name}{effectiveGrade !== '全部' ? effectiveGrade : ''}综合练习
             </Link>
+            <Link to="/exams" className="btn ghost">
+              试卷中心（单元 / 期中 / 期末 / 增强卷）
+            </Link>
             <Link to="/badges" className="btn ghost">
               查看勋章
             </Link>
@@ -155,14 +178,34 @@ export default function Practice() {
       <section className="section">
         <div className="section-head">
           <h2>选择学科</h2>
-          <p>先选学科，再在下面挑选具体课程；也可以直接做该学科的综合练习。</p>
+          <p>
+            {lockedGrade
+              ? `已按你的年级（${lockedGrade}）锁定，下面只显示${lockedGrade}真实存在的学科与课程。`
+              : '先选学科，再在下面挑选具体课程；也可以直接做该学科的综合练习。'}
+          </p>
         </div>
 
+        {lockedGrade && (
+          <div className="grade-lock-bar">
+            <span className="grade-lock-icon" aria-hidden="true">
+              🔒
+            </span>
+            <span>
+              已锁定为 <strong>{lockedGrade}</strong>，只显示{lockedGrade}的学科与课程；可以在右上角「更多」里修改年级。
+            </span>
+          </div>
+        )}
+
         <div className="practice-subject-grid">
-          {SUBJECTS.map((subject) => {
+          {practiceSubjects.map((subject) => {
             const row = bySubject.get(subject.id)
             const attempts = row?.attempts || 0
             const acc = row ? accuracy(row.correct, row.total) : 0
+            const subjectGrade = lockedGrade || '全部'
+            const subjectDemos = demosOfSubject(subject.id, subjectGrade)
+            const subjectKnowledge = knowledgeOfSubject(subject.id).filter(
+              (k) => subjectGrade === '全部' || k.grade === subjectGrade,
+            )
             return (
               <article
                 key={subject.id}
@@ -173,7 +216,7 @@ export default function Practice() {
                   <span className="practice-subject-icon">{subject.icon}</span>
                   <div>
                     <h3>{subject.name}练习</h3>
-                    <p>{countQuestions(subject.id)} 道精选题 · {groupCourseRows(demosOfSubject(subject.id)).length} 个知识主题 · {countKnowledge(subject.id)} 个知识点</p>
+                    <p>{countQuestions(subject.id, subjectGrade)} 道精选题 · {groupCourseRows(subjectDemos).length} 个知识主题 · {subjectKnowledge.length} 个知识点</p>
                   </div>
                 </div>
 
@@ -193,13 +236,27 @@ export default function Practice() {
                 </div>
 
                 <div className="practice-subject-actions">
-                  <Link to={`/practice/${subject.id}`} className="btn primary small">
+                  <Link
+                    to={
+                      subjectGrade !== '全部'
+                        ? `/practice/${subject.id}?grade=${encodeURIComponent(subjectGrade)}`
+                        : `/practice/${subject.id}`
+                    }
+                    className="btn primary small"
+                  >
                     {attempts ? '综合再练' : '综合练习'}
                   </Link>
                   <button type="button" className="btn ghost small" onClick={() => chooseSubject(subject.id)}>
                     按课程练习
                   </button>
-                  <Link to={`/s/${subject.id}`} className="btn ghost small">
+                  <Link
+                    to={
+                      subjectGrade !== '全部'
+                        ? `/s/${subject.id}?grade=${encodeURIComponent(subjectGrade)}`
+                        : `/s/${subject.id}`
+                    }
+                    className="btn ghost small"
+                  >
                     看课程表
                   </Link>
                 </div>
@@ -216,7 +273,7 @@ export default function Practice() {
             <p>选择学科后，点课程右侧的「练本课程」，只练这门课程相关的题目；默认按你的年级展示，也可以切换「全部年级」。</p>
           </div>
           <div className="course-practice-tabs" role="tablist" aria-label="选择练习学科">
-            {SUBJECTS.map((subject) => (
+            {practiceSubjects.map((subject) => (
               <button
                 key={subject.id}
                 type="button"
@@ -232,32 +289,34 @@ export default function Practice() {
           </div>
         </div>
 
-        <div className="grade-tabs practice-grade-tabs" role="tablist" aria-label="按年级筛选练习课程">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={effectiveGrade === '全部'}
-            className={`grade-tab${effectiveGrade === '全部' ? ' active' : ''}`}
-            onClick={() => setGrade('全部')}
-          >
-            全部年级
-            <span>{demosOfSubject(active.id).length}</span>
-          </button>
-          {activeGrades.map((g) => (
+        {!lockedGrade && (
+          <div className="grade-tabs practice-grade-tabs" role="tablist" aria-label="按年级筛选练习课程">
             <button
-              key={g}
               type="button"
               role="tab"
-              aria-selected={effectiveGrade === g}
-              className={`grade-tab${effectiveGrade === g ? ' active' : ''}`}
-              onClick={() => setGrade(g)}
+              aria-selected={effectiveGrade === '全部'}
+              className={`grade-tab${effectiveGrade === '全部' ? ' active' : ''}`}
+              onClick={() => setGrade('全部')}
             >
-              {g}
-              <span>{demosOfSubject(active.id, g).length}</span>
+              全部年级
+              <span>{demosOfSubject(active.id).length}</span>
             </button>
-          ))}
-        </div>
-        {effectiveGrade === '全部' && grade !== '全部' && (
+            {activeGrades.map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="tab"
+                aria-selected={effectiveGrade === g}
+                className={`grade-tab${effectiveGrade === g ? ' active' : ''}`}
+                onClick={() => setGrade(g)}
+              >
+                {g}
+                <span>{demosOfSubject(active.id, g).length}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!lockedGrade && effectiveGrade === '全部' && grade !== '全部' && (
           <p className="grade-hint">
             {active.name}暂无「{grade}」的内容，已显示全部年级；可以在右上角「更多」里调整我的年级。
           </p>
@@ -287,10 +346,16 @@ export default function Practice() {
                     <td>{demo.knowledge.length} 个</td>
                     <td>{ownCount > 0 ? `${ownCount} 道` : '暂无'}</td>
                     <td className="practice-course-actions">
-                      <Link to={`/practice/${active.id}?demo=${demo.id}`} className="btn primary small">
+                      <Link
+                        to={`/practice/${active.id}?demo=${demo.id}${effectiveGrade !== '全部' ? `&grade=${encodeURIComponent(effectiveGrade)}` : ''}`}
+                        className="btn primary small"
+                      >
                         练本课程
                       </Link>
-                      <Link to={`/s/${active.id}/${demo.id}`} className="btn ghost small">
+                      <Link
+                        to={`/s/${active.id}/${demo.id}${effectiveGrade !== '全部' ? `?grade=${encodeURIComponent(effectiveGrade)}` : ''}`}
+                        className="btn ghost small"
+                      >
                         去学习
                       </Link>
                     </td>
@@ -373,13 +438,13 @@ export default function Practice() {
             <p>{knowledgeDetail.text}</p>
             <div className="knowledge-modal-actions">
               <Link
-                to={`/s/${active.id}/${knowledgeDetail.demoId}`}
+                to={`/s/${active.id}/${knowledgeDetail.demoId}${effectiveGrade !== '全部' ? `?grade=${encodeURIComponent(effectiveGrade)}` : ''}`}
                 className="btn primary small"
               >
                 进入这节课程
               </Link>
               <Link
-                to={`/practice/${active.id}?demo=${knowledgeDetail.demoId}`}
+                to={`/practice/${active.id}?demo=${knowledgeDetail.demoId}${effectiveGrade !== '全部' ? `&grade=${encodeURIComponent(effectiveGrade)}` : ''}`}
                 className="btn ghost small"
               >
                 练本课程
@@ -405,11 +470,18 @@ export default function Practice() {
             <div className="empty-state">
               <p>还没有完成过练习。选一个学科做一组，成绩会自动记录在这里。</p>
               <div className="empty-actions">
-                <Link to="/practice/optics" className="btn primary small">
-                  去做一组光学练习
+                <Link
+                  to={
+                    lockedGrade
+                      ? `/practice/${(practiceSubjects[0] || SUBJECTS[0]).id}?grade=${encodeURIComponent(lockedGrade)}`
+                      : '/practice/physics'
+                  }
+                  className="btn primary small"
+                >
+                  {lockedGrade ? `去做${lockedGrade}${(practiceSubjects[0] || SUBJECTS[0]).name}练习` : '去做物理练习'}
                 </Link>
-                <Link to="/practice/physics" className="btn ghost small">
-                  去做物理练习
+                <Link to="/exams" className="btn ghost small">
+                  去试卷中心挑战试卷
                 </Link>
               </div>
             </div>

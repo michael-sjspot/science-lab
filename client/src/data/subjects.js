@@ -21,7 +21,65 @@ import { CHINESE_PRIMARY_G6 } from './lessons-chinese-g6.js'
 import { ENGLISH_PRIMARY_G6 } from './lessons-english-g6.js'
 import { SCIENCE_PRIMARY_G6 } from './lessons-science-g6.js'
 import { MORALITY_PRIMARY_G6 } from './lessons-morality-g6.js'
+import { CHINESE_PRIMARY_G6_2 } from './lessons-chinese-g6-2.js'
+import { CHINESE_JUNIOR_G7 } from './lessons-chinese-g7.js'
+import { ENGLISH_PRIMARY_G6_2 } from './lessons-english-g6-2.js'
+import { ENGLISH_JUNIOR_G7 } from './lessons-english-g7.js'
+import { MORALITY_PRIMARY_G6_2 } from './lessons-morality-g6-2.js'
+import { MORALITY_JUNIOR_G7 } from './lessons-morality-g7.js'
+import { SCIENCE_PRIMARY_G6_2 } from './lessons-science-g6-2.js'
+import { MATH_JUNIOR_G7 } from './lessons-math-g7.js'
+import { GEOGRAPHY_PRIMARY_G6 } from './lessons-geography-g6.js'
+import { GEOGRAPHY_JUNIOR_G7 } from './lessons-geography-g7.js'
+import { HISTORY_PRIMARY_G6 } from './lessons-history-g6.js'
+import { HISTORY_JUNIOR_G7 } from './lessons-history-g7.js'
 import { GRADE_ORDER, GRADE_STAGE, LESSON_GRADES, DEMO_GRADES } from './grades.js'
+
+// 光学已合并进物理：所有光学课程和演示统一使用 physics 学科。
+const asPhysics = (lessons) => lessons.map((lesson) => ({ ...lesson, subjectId: 'physics' }))
+
+export const OPTICS_DEMO_IDS = [
+  'lens',
+  'bench',
+  'prism',
+  'reflection',
+  'refraction',
+  'planemirror',
+  'pinhole',
+  'concavelens',
+  'fiber',
+  'colormix',
+  'telescope',
+  'eyecorrection',
+  'microscope',
+  'spherical',
+  'diffraction',
+  'interference',
+  'polarization',
+  'photoelectric',
+  'spectrum',
+  'camera',
+  'eclipse',
+  'rainbow',
+  'mirage',
+  'apparentdepth',
+  'totalprism',
+  'lenscombo',
+  'magnifier',
+  'projector',
+  'periscope',
+  'kaleidoscope',
+  'opticalmodulation',
+  'laser',
+  'fluorescence',
+  'infraredtemp',
+  'uvsterilize',
+  'colorfilter',
+  'lightspeed',
+  'opticalillusion',
+  'brewster',
+  'threedmovie',
+]
 
 const ALL_LESSONS = [
   ...PHYSICS_LESSONS,
@@ -30,8 +88,8 @@ const ALL_LESSONS = [
   ...CHEMISTRY_LESSONS_2,
   ...BIOLOGY_LESSONS,
   ...BIOLOGY_LESSONS_2,
-  ...OPTICS_LESSONS,
-  ...OPTICS_LESSONS_2,
+  ...asPhysics(OPTICS_LESSONS),
+  ...asPhysics(OPTICS_LESSONS_2),
   ...MATH_PRIMARY_G1,
   ...MATH_PRIMARY_G2,
   ...MATH_PRIMARY_G3,
@@ -39,9 +97,21 @@ const ALL_LESSONS = [
   ...MATH_PRIMARY_G5,
   ...MATH_PRIMARY_G6,
   ...CHINESE_PRIMARY_G6,
+  ...CHINESE_PRIMARY_G6_2,
+  ...CHINESE_JUNIOR_G7,
   ...ENGLISH_PRIMARY_G6,
+  ...ENGLISH_PRIMARY_G6_2,
+  ...ENGLISH_JUNIOR_G7,
   ...SCIENCE_PRIMARY_G6,
+  ...SCIENCE_PRIMARY_G6_2,
   ...MORALITY_PRIMARY_G6,
+  ...MORALITY_PRIMARY_G6_2,
+  ...MORALITY_JUNIOR_G7,
+  ...GEOGRAPHY_PRIMARY_G6,
+  ...GEOGRAPHY_JUNIOR_G7,
+  ...HISTORY_PRIMARY_G6,
+  ...HISTORY_JUNIOR_G7,
+  ...MATH_JUNIOR_G7,
   ...MATH_LESSONS,
   ...MATH_LESSONS_2,
   ...MATH_LESSONS_3,
@@ -50,7 +120,7 @@ const ALL_LESSONS = [
 
 const lessonIds = (lessons) => lessons.map((lesson) => lesson.id)
 
-export const SUBJECTS = [
+const RAW_SUBJECTS = [
   {
     id: 'physics',
     name: '物理',
@@ -103,6 +173,9 @@ export const SUBJECTS = [
       'gear',
       ...lessonIds(PHYSICS_LESSONS),
       ...lessonIds(PHYSICS_LESSONS_2),
+      ...lessonIds(asPhysics(OPTICS_LESSONS)),
+      ...lessonIds(asPhysics(OPTICS_LESSONS_2)),
+      ...OPTICS_DEMO_IDS,
     ],
   },
   {
@@ -313,6 +386,7 @@ export const SUBJECTS = [
       ...lessonIds(MATH_PRIMARY_G4),
       ...lessonIds(MATH_PRIMARY_G5),
       ...lessonIds(MATH_PRIMARY_G6),
+      ...lessonIds(MATH_JUNIOR_G7),
       ...lessonIds(MATH_LESSONS),
       ...lessonIds(MATH_LESSONS_2),
       ...lessonIds(MATH_LESSONS_3),
@@ -325,10 +399,14 @@ export const SUBJECTS = [
     icon: '📖',
     color: '#dc2626',
     soft: '#fee2e2',
-    stages: ['小学'],
+    stages: ['小学', '初中'],
     intro:
-      '从草原到月光曲，从古诗词到文言文。跟着课文品味语言、学习写法，再把理解变成自己的表达。',
-    demos: [...lessonIds(CHINESE_PRIMARY_G6)],
+      '从草原到月光曲，从古诗词到文言文，再到七年级的名著、散文与写作。跟着课文品味语言、学习写法，再把理解变成自己的表达。',
+    demos: [
+      ...lessonIds(CHINESE_PRIMARY_G6),
+      ...lessonIds(CHINESE_PRIMARY_G6_2),
+      ...lessonIds(CHINESE_JUNIOR_G7),
+    ],
   },
   {
     id: 'english',
@@ -336,10 +414,14 @@ export const SUBJECTS = [
     icon: '🔤',
     color: '#0891b2',
     soft: '#cffafe',
-    stages: ['小学'],
+    stages: ['小学', '初中'],
     intro:
-      '问路、出行、周末计划、笔友、职业和情绪，用真实情景学会六年级上册的核心句型和表达。',
-    demos: [...lessonIds(ENGLISH_PRIMARY_G6)],
+      '从六年级上下的日常情景到七年级的校园生活、家庭与兴趣，用真实情景学核心句型、词汇和表达。',
+    demos: [
+      ...lessonIds(ENGLISH_PRIMARY_G6),
+      ...lessonIds(ENGLISH_PRIMARY_G6_2),
+      ...lessonIds(ENGLISH_JUNIOR_G7),
+    ],
   },
   {
     id: 'science',
@@ -349,8 +431,8 @@ export const SUBJECTS = [
     soft: '#dcfce7',
     stages: ['小学'],
     intro:
-      '用放大镜和显微镜看微小世界，用模型探索地球的运动，再研究工具、机械和能量。',
-    demos: [...lessonIds(SCIENCE_PRIMARY_G6)],
+      '用放大镜和显微镜看微小世界，用模型探索地球的运动，再研究工具、机械、能量与物质变化。',
+    demos: [...lessonIds(SCIENCE_PRIMARY_G6), ...lessonIds(SCIENCE_PRIMARY_G6_2)],
   },
   {
     id: 'morality',
@@ -358,12 +440,40 @@ export const SUBJECTS = [
     icon: '⚖️',
     color: '#be185d',
     soft: '#fce7f3',
-    stages: ['小学'],
+    stages: ['小学', '初中'],
     intro:
-      '从生活中的法律到宪法、公民的权利与义务，再到国家机构和未成年人的特殊保护。',
-    demos: [...lessonIds(MORALITY_PRIMARY_G6)],
+      '从生活中的法律到宪法、公民的权利与义务，再到国家机构和未成年人保护，以及七年级的成长、友谊、集体与生命教育。',
+    demos: [
+      ...lessonIds(MORALITY_PRIMARY_G6),
+      ...lessonIds(MORALITY_PRIMARY_G6_2),
+      ...lessonIds(MORALITY_JUNIOR_G7),
+    ],
+  },
+  {
+    id: 'geography',
+    name: '地理',
+    icon: '🌍',
+    color: '#0d9488',
+    soft: '#ccfbf1',
+    stages: ['小学', '初中'],
+    intro:
+      '从地球仪和地图出发，认识大洲大洋、气候与人口，再走进中国的疆域、地形、河流与区域发展。',
+    demos: [...lessonIds(GEOGRAPHY_PRIMARY_G6), ...lessonIds(GEOGRAPHY_JUNIOR_G7)],
+  },
+  {
+    id: 'history',
+    name: '历史',
+    icon: '🏛️',
+    color: '#b45309',
+    soft: '#fef3c7',
+    stages: ['小学', '初中'],
+    intro:
+      '从中华文明的起源到秦汉隋唐宋元明清，沿着时间线看制度、人物与事件，学会像历史学家一样思考。',
+    demos: [...lessonIds(HISTORY_PRIMARY_G6), ...lessonIds(HISTORY_JUNIOR_G7)],
   },
 ]
+
+export const SUBJECTS = RAW_SUBJECTS.filter((subject) => subject.id !== 'optics')
 
 export const DEMOS = {
   pendulum: {
@@ -688,10 +798,28 @@ for (const lesson of ALL_LESSONS) {
 }
 
 for (const demo of Object.values(DEMOS)) {
+  if (demo.subjectId === 'optics') demo.subjectId = 'physics'
   if (!demo.grade) demo.grade = DEMO_GRADES[demo.id] || '八年级'
 }
 
 export const DEMO_LIST = Object.values(DEMOS)
+
+// 指定年级“真实存在”的学科：该年级至少有一节课程或实验，且学段匹配。
+export function subjectsForGrade(grade) {
+  if (!grade || !GRADE_STAGE[grade]) return SUBJECTS
+  return SUBJECTS.filter(
+    (subject) =>
+      (!subject.stages || subject.stages.includes(GRADE_STAGE[grade])) &&
+      DEMO_LIST.some((demo) => demo.subjectId === subject.id && demo.grade === grade),
+  )
+}
+
+// 年级访问控制：用户设置了年级后，只能访问该年级的课程与实验。
+export function demoAllowedForGrade(demo, grade) {
+  if (!grade || !GRADE_ORDER.includes(grade)) return true
+  if (!demo) return false
+  return demo.grade === grade
+}
 
 export function getSubject(id) {
   return SUBJECTS.find((s) => s.id === id)

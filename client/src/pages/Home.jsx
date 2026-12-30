@@ -11,6 +11,7 @@ import {
   TOPIC_COUNT,
   INTERACTIVE_COUNT,
   groupCourseRows,
+  subjectsForGrade,
 } from '../data/subjects.js'
 import { ALL_QUESTIONS } from '../data/questions.js'
 import { useLive } from '../live/LiveContext.jsx'
@@ -42,6 +43,9 @@ export default function Home() {
     user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : '全部',
   )
   const [today, setToday] = useState(null)
+  // 账号设置了年级后，首页只展示该年级真实存在的学科与课程，且不能再切到别的年级。
+  const lockedGrade = user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : ''
+  const effectiveGrade = lockedGrade || grade
 
   useEffect(() => {
     setGrade(user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : '全部')
@@ -82,18 +86,25 @@ export default function Home() {
     if (!gradeSubjects[demo.grade]) gradeSubjects[demo.grade] = new Set()
     gradeSubjects[demo.grade].add(demo.subjectId)
   }
-  const applicableSubjects = (g) => SUBJECTS.filter((s) => !s.stages || s.stages.includes(GRADE_STAGE[g]))
+  const applicableSubjects = (g) =>
+    subjectsForGrade(g).filter((s) => !s.stages || s.stages.includes(GRADE_STAGE[g]))
   const partialGrades = GRADE_ORDER.filter((g) =>
     applicableSubjects(g).some((s) => !s.demos.some((id) => DEMOS[id] && DEMOS[id].grade === g)),
   )
-  const gradeDemos = grade === '全部' ? DEMO_LIST : DEMO_LIST.filter((d) => d.grade === grade)
+  const gradeDemos =
+    effectiveGrade === '全部' ? DEMO_LIST : DEMO_LIST.filter((d) => d.grade === effectiveGrade)
   const gradeTopicCount = groupCourseRows(gradeDemos).length
-  const gradeSubjectsList = grade === '全部' ? SUBJECTS : applicableSubjects(grade)
+  const gradeSubjectsList =
+    effectiveGrade === '全部' ? SUBJECTS : subjectsForGrade(effectiveGrade)
   const availableSubjectCount = gradeSubjectsList.filter((s) =>
-    s.demos.some((id) => DEMOS[id] && (grade === '全部' || DEMOS[id].grade === grade)),
+    s.demos.some(
+      (id) => DEMOS[id] && (effectiveGrade === '全部' || DEMOS[id].grade === effectiveGrade),
+    ),
   ).length
   const missingSubjectCount = gradeSubjectsList.length - availableSubjectCount
-  const recommendGrades = RECOMMEND_GRADES.filter((g) => g !== grade && (gradeCounts[g] || 0) >= 60).slice(0, 3)
+  const recommendGrades = RECOMMEND_GRADES.filter(
+    (g) => g !== effectiveGrade && (gradeCounts[g] || 0) >= 60,
+  ).slice(0, 3)
 
   return (
     <div className="page home-page">
@@ -117,12 +128,15 @@ export default function Home() {
             不用死记结论。从小学到高中，亲手把{SUBJECTS.map((s) => s.name).join('、')}里的知识试一试；每个知识主题都配有图文讲解、互动实验和带解析精选题。
           </p>
           <div className="hero-actions">
-            {user?.grade && GRADE_STAGE[user.grade] === '小学' ? (
-              <Link to={`/s/math?grade=${encodeURIComponent(user.grade)}`} className="btn primary">
-                从{user.grade}数学开始
+            {lockedGrade ? (
+              <Link
+                to={`/s/${(subjectsForGrade(lockedGrade)[0] || SUBJECTS[0]).id}?grade=${encodeURIComponent(lockedGrade)}`}
+                className="btn primary"
+              >
+                从{lockedGrade}的第一门学科开始
               </Link>
             ) : (
-              <Link to="/s/optics/lens" className="btn primary">
+              <Link to="/s/physics/lens" className="btn primary">
                 从凸透镜成像开始
               </Link>
             )}
@@ -172,32 +186,29 @@ export default function Home() {
           </Link>
         </div>
 
-        <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-1">
+        <div className="hero-art hero-art-core" aria-hidden="true">
+          <div className="hero-aura hero-aura-a" />
+          <div className="hero-aura hero-aura-b" />
+          <div className="hero-aura hero-aura-c" />
+          <div className="orbit orbit-cn">
             <span className="orbit-slot">
-              <span className="orbit-core">光</span>
+              <span className="orbit-core">语</span>
             </span>
           </div>
-          <div className="orbit orbit-2">
-            <span className="orbit-slot">
-              <span className="orbit-core">力</span>
-            </span>
-          </div>
-          <div className="orbit orbit-3">
-            <span className="orbit-slot">
-              <span className="orbit-core">生</span>
-            </span>
-          </div>
-          <div className="orbit orbit-4">
+          <div className="orbit orbit-math">
             <span className="orbit-slot">
               <span className="orbit-core">数</span>
             </span>
           </div>
-          <div className="orbit orbit-5">
+          <div className="orbit orbit-en">
             <span className="orbit-slot">
-              <span className="orbit-core">化</span>
+              <span className="orbit-core">英</span>
             </span>
           </div>
+          <span className="orbit-star star-1">✦</span>
+          <span className="orbit-star star-2">✧</span>
+          <span className="orbit-star star-3">✦</span>
+          <span className="orbit-star star-4">✧</span>
           <div className="hero-grid" />
         </div>
       </section>
@@ -263,7 +274,9 @@ export default function Home() {
             <h2>按年级选择学科</h2>
             <p>
               年级覆盖小学到高中，先选年级再进入对应学科；内容还在陆续补齐的年级与学科会标注「筹备中」。
-              {user?.grade && grade === user.grade ? ` 当前已按你的年级（${user.grade}）筛选，可随时在右上角「更多」里修改年级。` : ''}
+              {lockedGrade
+                ? ` 当前已按你的年级（${lockedGrade}）锁定，只显示${lockedGrade}真实存在的学科与课程；可随时在右上角「更多」里修改年级。`
+                : ''}
             </p>
           </div>
           <span className="course-table-count">
@@ -271,42 +284,54 @@ export default function Home() {
           </span>
         </div>
 
-        <div className="grade-tabs home-grade-tabs" role="tablist" aria-label="选择年级">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={grade === '全部'}
-            className={`grade-tab${grade === '全部' ? ' active' : ''}`}
-            onClick={() => setGrade('全部')}
-          >
-            全部年级
-            <span>{TOPIC_COUNT}</span>
-          </button>
-          {GRADE_ORDER.map((g) => {
-            const partial = partialGrades.includes(g)
-            return (
-              <button
-                key={g}
-                type="button"
-                role="tab"
-                aria-selected={grade === g}
-                className={`grade-tab${grade === g ? ' active' : ''}${partial ? ' partial' : ''}`}
-                title={partial ? `${GRADE_STAGE[g]}阶段部分学科正在筹备中` : undefined}
-                onClick={() => setGrade(g)}
-              >
-                {g}
-                <span>{gradeCounts[g] || 0}</span>
-                {partial && <em className="grade-tab-soon">部分筹备</em>}
-              </button>
-            )
-          })}
-        </div>
+        {lockedGrade ? (
+          <div className="grade-lock-bar">
+            <span className="grade-lock-icon" aria-hidden="true">
+              🔒
+            </span>
+            <span>
+              已锁定为 <strong>{lockedGrade}</strong>（{GRADE_STAGE[lockedGrade]}），下面只显示
+              {lockedGrade}真实存在的学科和课程。
+            </span>
+          </div>
+        ) : (
+          <div className="grade-tabs home-grade-tabs" role="tablist" aria-label="选择年级">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={grade === '全部'}
+              className={`grade-tab${grade === '全部' ? ' active' : ''}`}
+              onClick={() => setGrade('全部')}
+            >
+              全部年级
+              <span>{TOPIC_COUNT}</span>
+            </button>
+            {GRADE_ORDER.map((g) => {
+              const partial = partialGrades.includes(g)
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={grade === g}
+                  className={`grade-tab${grade === g ? ' active' : ''}${partial ? ' partial' : ''}`}
+                  title={partial ? `${GRADE_STAGE[g]}阶段部分学科正在筹备中` : undefined}
+                  onClick={() => setGrade(g)}
+                >
+                  {g}
+                  <span>{gradeCounts[g] || 0}</span>
+                  {partial && <em className="grade-tab-soon">部分筹备</em>}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
-        {grade !== '全部' && missingSubjectCount > 0 && (
+        {effectiveGrade !== '全部' && missingSubjectCount > 0 && !lockedGrade && (
           <div className="grade-stage-hint">
             <span>
-              <strong>{grade}</strong>（{GRADE_STAGE[grade]}）已上线 {availableSubjectCount} 门学科，
-              还有 {missingSubjectCount} 门正在筹备中。
+              <strong>{effectiveGrade}</strong>（{GRADE_STAGE[effectiveGrade]}）已上线{' '}
+              {availableSubjectCount} 门学科，还有 {missingSubjectCount} 门正在筹备中。
             </span>
             {recommendGrades.map((g) => (
               <button key={g} type="button" onClick={() => setGrade(g)}>
@@ -317,12 +342,15 @@ export default function Home() {
         )}
 
         <div className="subject-grid">
-          {(grade === '全部' ? SUBJECTS : applicableSubjects(grade)).map((s) => {
+          {(effectiveGrade === '全部' ? SUBJECTS : applicableSubjects(effectiveGrade)).map((s) => {
             const allDemos = s.demos.map((id) => DEMOS[id]).filter(Boolean)
-            const demos = grade === '全部' ? allDemos : allDemos.filter((d) => d.grade === grade)
+            const demos =
+              effectiveGrade === '全部'
+                ? allDemos
+                : allDemos.filter((d) => d.grade === effectiveGrade)
             const grades = GRADE_ORDER.filter((g) => allDemos.some((d) => d.grade === g))
             if (!demos.length) {
-              const nearest = nearestGradeFor(s, grade)
+              const nearest = nearestGradeFor(s, effectiveGrade)
               return (
                 <div
                   key={s.id}
@@ -334,7 +362,7 @@ export default function Home() {
                   <h3>{s.name}</h3>
                   <p>{s.intro}</p>
                   <div className="subject-grade-line">
-                    <span className="subject-grade-now">{grade} · 筹备中</span>
+                    <span className="subject-grade-now">{effectiveGrade} · 筹备中</span>
                     <span className="subject-grade-range">
                       已上线 {grades[0]}—{grades[grades.length - 1]}
                     </span>
@@ -351,7 +379,11 @@ export default function Home() {
             return (
               <Link
                 key={s.id}
-                to={grade === '全部' ? `/s/${s.id}` : `/s/${s.id}?grade=${encodeURIComponent(grade)}`}
+                to={
+                  effectiveGrade === '全部'
+                    ? `/s/${s.id}`
+                    : `/s/${s.id}?grade=${encodeURIComponent(effectiveGrade)}`
+                }
                 className="subject-card"
                 style={{ '--subject-color': s.color, '--subject-soft': s.soft }}
               >
@@ -360,9 +392,9 @@ export default function Home() {
                 <p>{s.intro}</p>
                 <div className="subject-grade-line">
                   <span className="subject-grade-now">
-                    {grade === '全部'
+                    {effectiveGrade === '全部'
                       ? `${groupCourseRows(allDemos).length} 个知识主题`
-                      : `${grade} · ${groupCourseRows(demos).length} 个知识主题`}
+                      : `${effectiveGrade} · ${groupCourseRows(demos).length} 个知识主题`}
                   </span>
                   <span className="subject-grade-range">
                     {grades[0]}—{grades[grades.length - 1]}
@@ -386,10 +418,34 @@ export default function Home() {
       <section className="section">
         <div className="section-head">
           <h2>动手做，也一起检验</h2>
-          <p>在工坊里把器材拖进实验台，自由搭光路、电路、斜面或反应装置，把结果保存下来；做一组随堂练习检验理解，再收集几枚勋章。</p>
+          <p>在工坊里把器材拖进实验台，自由搭光路、电路、斜面或反应装置；到试卷中心挑战单元卷、期中卷、期末卷和增强卷，玩一局知识闯关，或者打开教材中心按自己的教材自学。</p>
         </div>
 
         <div className="feature-grid">
+          <Link to="/textbooks" className="feature-card feature-textbooks">
+            <span className="feature-icon">📚</span>
+            <div>
+              <h3>教材中心</h3>
+              <p>人教 / 统编、北师大、苏教、外研、湘教等版本按年级、学科、册次、单元整理，选好教材就能自学。</p>
+              <span className="feature-cta">打开教材中心 →</span>
+            </div>
+          </Link>
+          <Link to="/exams" className="feature-card feature-exams">
+            <span className="feature-icon">📝</span>
+            <div>
+              <h3>试卷中心</h3>
+              <p>按单元、期中、期末组卷，还有难度更高的增强卷；提交后立刻出分并逐题解析。</p>
+              <span className="feature-cta">去挑战试卷 →</span>
+            </div>
+          </Link>
+          <Link to="/game" className="feature-card feature-game">
+            <span className="feature-icon">🎮</span>
+            <div>
+              <h3>知识闯关</h3>
+              <p>限时答题、连击加分、三条生命值，支持按你的年级出题，看看最高分能冲到多高。</p>
+              <span className="feature-cta">开始闯关 →</span>
+            </div>
+          </Link>
           <Link to="/workshop" className="feature-card feature-workshop">
             <span className="feature-icon">⚗️</span>
             <div>
@@ -452,8 +508,8 @@ export default function Home() {
             <div className="empty-state">
               还没有记录。去任意学科打开一节课程或演示试试，这里就会出现你的学习足迹。
               <div style={{ marginTop: 12 }}>
-                <Link to="/s/optics" className="btn primary small">
-                  去光学挑一个实验
+                <Link to="/s/physics" className="btn primary small">
+                  去物理挑一个实验
                 </Link>
               </div>
             </div>

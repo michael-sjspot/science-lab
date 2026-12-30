@@ -3,12 +3,14 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLive } from '../live/LiveContext.jsx'
 import { api } from '../api.js'
-import { SUBJECTS } from '../data/subjects.js'
+import { SUBJECTS, subjectsForGrade } from '../data/subjects.js'
 import { GRADE_ORDER } from '../data/grades.js'
+import { SITE_VERSION } from '../version.js'
 import { describeRewards } from '../utils/economy.js'
 export default function Layout() {
   const { user, logout, updateUser } = useAuth()
   const isManager = !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
+  const navSubjects = user?.grade ? subjectsForGrade(user.grade) : SUBJECTS
 
   const changeGrade = async (grade) => {
     if (!user) return
@@ -267,7 +269,7 @@ export default function Layout() {
           <button type="button" className="nav-close" aria-label="关闭菜单" onClick={closeMenu}>
             ×
           </button>
-          {SUBJECTS.map((s) => (
+          {navSubjects.map((s) => (
             <NavLink
               key={s.id}
               to={`/s/${s.id}`}
@@ -278,29 +280,26 @@ export default function Layout() {
               {s.name}
             </NavLink>
           ))}
-          <NavLink
-            to="/workshop"
-            className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
-          >
-            <span className="nav-dot" style={{ background: '#0ea5e9' }} />
-            工坊
-          </NavLink>
-          <NavLink
-            to="/practice"
-            className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
-          >
-            <span className="nav-dot" style={{ background: '#10b981' }} />
-            练习
-          </NavLink>
-          <NavLink
-            to="/community"
-            className={({ isActive }) => (isActive ? 'nav-link nav-extra active' : 'nav-link nav-extra')}
-          >
-            <span className="nav-dot" style={{ background: '#f59e0b' }} />
-            社区
-          </NavLink>
 
           <div className="nav-sheet-extra">
+            <Link to="/workshop" className="nav-sheet-link" onClick={closeMenu}>
+              工坊
+            </Link>
+            <Link to="/practice" className="nav-sheet-link" onClick={closeMenu}>
+              练习
+            </Link>
+            <Link to="/community" className="nav-sheet-link" onClick={closeMenu}>
+              社区
+            </Link>
+            <Link to="/exams" className="nav-sheet-link" onClick={closeMenu}>
+              试卷中心
+            </Link>
+            <Link to="/game" className="nav-sheet-link" onClick={closeMenu}>
+              知识闯关
+            </Link>
+            <Link to="/textbooks" className="nav-sheet-link" onClick={closeMenu}>
+              教材中心
+            </Link>
             <Link to="/announcements" className="nav-sheet-link" onClick={closeMenu}>
               公告
             </Link>
@@ -425,96 +424,6 @@ export default function Layout() {
                   <span className="role-tag small vice header-hide-sm">副站长</span>
                 )}
               </Link>
-              <div className="more-menu header-hide-sm" ref={moreRef}>
-                <button
-                  type="button"
-                  className={`btn ghost small more-trigger${moreOpen ? ' active' : ''}`}
-                  aria-haspopup="menu"
-                  aria-expanded={moreOpen}
-                  onClick={() => setMoreOpen((value) => !value)}
-                >
-                  更多 <span className="more-caret" aria-hidden="true">▾</span>
-                </button>
-                {moreOpen && (
-                  <div className="more-dropdown" role="menu" onClick={() => setMoreOpen(false)}>
-                    <div className="more-group">
-                      <span className="more-label">学习与发现</span>
-                      <Link to="/announcements" className="more-item" role="menuitem">
-                        <span aria-hidden="true">📣</span> 公告
-                      </Link>
-                      <Link to="/badges" className="more-item" role="menuitem">
-                        <span aria-hidden="true">🏅</span> 勋章
-                      </Link>
-                      <Link to="/contact" className="more-item" role="menuitem">
-                        <span aria-hidden="true">💬</span> 反馈建议
-                      </Link>
-                    </div>
-                    <div className="more-group">
-                      <span className="more-label">我的空间</span>
-                      <Link
-                        to={`/u/${encodeURIComponent(user.username)}`}
-                        className="more-item"
-                        role="menuitem"
-                      >
-                        <span aria-hidden="true">👤</span> 我的主页
-                      </Link>
-                      <Link to="/mail" className="more-item" role="menuitem">
-                        <span aria-hidden="true">✉️</span> 我的信箱
-                        {unread > 0 && <span className="more-badge">{unread > 99 ? '99+' : unread}</span>}
-                      </Link>
-                      <Link to="/friends" className="more-item" role="menuitem">
-                        <span aria-hidden="true">👥</span> 好友
-                      </Link>
-                      <Link to="/shop" className="more-item" role="menuitem">
-                        <span aria-hidden="true">🪙</span> 商店
-                      </Link>
-                      <Link to="/inventory" className="more-item" role="menuitem">
-                        <span aria-hidden="true">🎒</span> 背包
-                      </Link>
-                      <label className="grade-select-inline" onClick={(e) => e.stopPropagation()}>
-                        我的年级
-                        <select
-                          value={user.grade || ''}
-                          onChange={(e) => changeGrade(e.target.value)}
-                          aria-label="切换我的年级"
-                        >
-                          <option value="">未设置</option>
-                          {GRADE_ORDER.map((g) => (
-                            <option key={g} value={g}>
-                              {g}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    {isManager && (
-                      <div className="more-group">
-                        <span className="more-label">管理后台</span>
-                        <Link to="/admin" className="more-item" role="menuitem">
-                          <span aria-hidden="true">🧭</span> 管理后台
-                        </Link>
-                        <Link to="/admin/help" className="more-item" role="menuitem">
-                          <span aria-hidden="true">📖</span> 帮助文档
-                        </Link>
-                        <Link to="/admin/users" className="more-item" role="menuitem">
-                          <span aria-hidden="true">📒</span> 通讯录
-                        </Link>
-                        <Link to="/admin/rewards" className="more-item" role="menuitem">
-                          <span aria-hidden="true">⚙️</span> 奖励设置
-                        </Link>
-                        <Link to="/admin/badges" className="more-item" role="menuitem">
-                          <span aria-hidden="true">🏆</span> 勋章管理
-                        </Link>
-                      </div>
-                    )}
-                    <div className="more-group">
-                      <button type="button" className="more-item danger" role="menuitem" onClick={logout}>
-                        退出登录
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
             </div>
           ) : (
             <>
@@ -526,6 +435,127 @@ export default function Layout() {
               </Link>
             </>
           )}
+          <div className="more-menu header-hide-sm" ref={moreRef}>
+            <button
+              type="button"
+              className={`btn ghost small more-trigger${moreOpen ? ' active' : ''}`}
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((value) => !value)}
+            >
+              更多 <span className="more-caret" aria-hidden="true">▾</span>
+            </button>
+            {moreOpen && (
+              <div className="more-dropdown" role="menu" onClick={() => setMoreOpen(false)}>
+                <div className="more-group">
+                  <span className="more-label">学习与发现</span>
+                  <Link to="/workshop" className="more-item" role="menuitem">
+                    <span aria-hidden="true">⚗️</span> 工坊
+                  </Link>
+                  <Link to="/practice" className="more-item" role="menuitem">
+                    <span aria-hidden="true">✏️</span> 练习
+                  </Link>
+                  <Link to="/exams" className="more-item" role="menuitem">
+                    <span aria-hidden="true">📝</span> 试卷中心
+                  </Link>
+                  <Link to="/community" className="more-item" role="menuitem">
+                    <span aria-hidden="true">💬</span> 社区
+                  </Link>
+                  <Link to="/game" className="more-item" role="menuitem">
+                    <span aria-hidden="true">🎮</span> 知识闯关
+                  </Link>
+                  <Link to="/textbooks" className="more-item" role="menuitem">
+                    <span aria-hidden="true">📚</span> 教材中心
+                  </Link>
+                  <Link to="/announcements" className="more-item" role="menuitem">
+                    <span aria-hidden="true">📣</span> 公告
+                  </Link>
+                  <Link to="/badges" className="more-item" role="menuitem">
+                    <span aria-hidden="true">🏅</span> 勋章
+                  </Link>
+                  <Link to="/contact" className="more-item" role="menuitem">
+                    <span aria-hidden="true">📮</span> 反馈建议
+                  </Link>
+                </div>
+                {user && (
+                  <div className="more-group">
+                    <span className="more-label">我的空间</span>
+                    <Link
+                      to={`/u/${encodeURIComponent(user.username)}`}
+                      className="more-item"
+                      role="menuitem"
+                    >
+                      <span aria-hidden="true">👤</span> 我的主页
+                    </Link>
+                    <Link to="/mail" className="more-item" role="menuitem">
+                      <span aria-hidden="true">✉️</span> 我的信箱
+                      {unread > 0 && <span className="more-badge">{unread > 99 ? '99+' : unread}</span>}
+                    </Link>
+                    <Link to="/friends" className="more-item" role="menuitem">
+                      <span aria-hidden="true">👥</span> 好友
+                    </Link>
+                    <Link to="/shop" className="more-item" role="menuitem">
+                      <span aria-hidden="true">🪙</span> 商店
+                    </Link>
+                    <Link to="/inventory" className="more-item" role="menuitem">
+                      <span aria-hidden="true">🎒</span> 背包
+                    </Link>
+                    <label className="grade-select-inline" onClick={(e) => e.stopPropagation()}>
+                      我的年级
+                      <select
+                        value={user.grade || ''}
+                        onChange={(e) => changeGrade(e.target.value)}
+                        aria-label="切换我的年级"
+                      >
+                        <option value="">未设置</option>
+                        {GRADE_ORDER.map((g) => (
+                          <option key={g} value={g}>
+                            {g}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                )}
+                {isManager && (
+                  <div className="more-group">
+                    <span className="more-label">管理后台</span>
+                    <Link to="/admin" className="more-item" role="menuitem">
+                      <span aria-hidden="true">🧭</span> 管理后台
+                    </Link>
+                    <Link to="/admin/help" className="more-item" role="menuitem">
+                      <span aria-hidden="true">📖</span> 帮助文档
+                    </Link>
+                    <Link to="/admin/users" className="more-item" role="menuitem">
+                      <span aria-hidden="true">📒</span> 通讯录
+                    </Link>
+                    <Link to="/admin/rewards" className="more-item" role="menuitem">
+                      <span aria-hidden="true">⚙️</span> 奖励设置
+                    </Link>
+                    <Link to="/admin/badges" className="more-item" role="menuitem">
+                      <span aria-hidden="true">🏆</span> 勋章管理
+                    </Link>
+                  </div>
+                )}
+                {user ? (
+                  <div className="more-group">
+                    <button type="button" className="more-item danger" role="menuitem" onClick={logout}>
+                      退出登录
+                    </button>
+                  </div>
+                ) : (
+                  <div className="more-group">
+                    <Link to="/login" className="more-item" role="menuitem">
+                      <span aria-hidden="true">🔑</span> 登录
+                    </Link>
+                    <Link to="/register" className="more-item" role="menuitem">
+                      <span aria-hidden="true">✨</span> 注册
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -607,7 +637,9 @@ export default function Layout() {
       )}
 
       <footer className="site-footer">
-        <span>知理实验室 · 用交互把知识变得看得见</span>
+        <span>
+          知理实验室 · 用交互把知识变得看得见 <em className="site-version">v{SITE_VERSION}</em>
+        </span>
         <span className="footer-sub">
           {SUBJECTS.map((s) => s.name).join(' · ')} · <Link to="/contact">反馈建议</Link> ·{' '}
           <Link to="/mail">我的信箱</Link>

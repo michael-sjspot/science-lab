@@ -6,7 +6,8 @@ import { createBadges, BADGES } from './badges.js'
 import { createEconomy, REWARDS, levelInfo } from './economy.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PRACTICE_SUBJECTS = ['physics', 'chemistry', 'biology', 'optics', 'math', 'chinese', 'english', 'science', 'morality']
+const SITE_VERSION = '1.7.0'
+const PRACTICE_SUBJECTS = ['physics', 'chemistry', 'biology', 'math', 'chinese', 'english', 'science', 'morality', 'geography', 'history']
 const SHOP_CATEGORIES = ['学习用品', '实验器材', '收藏', '礼包']
 const SHOP_EFFECTS = ['cosmetic', 'exp_boost', 'coin_boost', 'both_boost', 'lucky_bag']
 
@@ -153,6 +154,52 @@ function touchUser(db, id) {
   return db.run("UPDATE users SET last_seen_at = datetime('now') WHERE id = ?", id)
 }
 
+async function getSiteSetting(db, key) {
+  const row = await db.get('SELECT value FROM app_settings WHERE key = ?', key)
+  return row?.value || ''
+}
+
+async function setSiteSetting(db, key, value) {
+  await db.run(
+    `INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    key,
+    value,
+  )
+}
+
+async function isSiteLocked(db) {
+  return (await getSiteSetting(db, 'site_locked')) === '1'
+}
+
+async function lockSite(db, reason) {
+  await setSiteSetting(db, 'site_locked', '1')
+  await setSiteSetting(db, 'site_lock_reason', String(reason || '').trim().slice(0, 200))
+}
+
+async function unlockSite(db) {
+  await setSiteSetting(db, 'site_locked', '0')
+  await setSiteSetting(db, 'site_lock_reason', '')
+}
+
+async function findBannedWord(db, ...texts) {
+  const joined = texts.filter(Boolean).map((value) => String(value)).join('\n').toLowerCase()
+  if (!joined) return null
+  const rows = await db.all('SELECT word FROM banned_words')
+  for (const row of rows) {
+    const word = String(row.word || '').trim()
+    if (word && joined.includes(word.toLowerCase())) return word
+  }
+  return null
+}
+
+async function rejectBannedWords(ctx, ...texts) {
+  const word = await findBannedWord(ctx.db, ...texts)
+  return word
+    ? json({ error: `内容包含违禁词「${word}」，请修改后再提交`, bannedWord: word }, 400)
+    : null
+}
+
 async function onlineUsers(db) {
   return db.all(
     `SELECT id, username FROM users
@@ -209,6 +256,8 @@ route('POST', '/api/auth/register', async (ctx) => {
   if (password.length < 6) return fail('密码至少 6 位')
   if (grade && !GRADE_OPTIONS.includes(grade)) return fail('年级不正确')
   if (email && (!EMAIL_RE.test(email) || email.length > 120)) return fail('请填写有效的邮箱地址，或留空')
+  const banned = await rejectBannedWords(ctx, username)
+  if (banned) return banned
   if (await db.get('SELECT id FROM users WHERE username = ?', username)) return fail('这个用户名已经被注册了', 409)
   if (email && (await db.get('SELECT id FROM users WHERE lower(email) = lower(?)', email))) {
     return fail('这个邮箱已经注册过账号了', 409)
@@ -258,13 +307,15 @@ route('POST', '/api/auth/login', async (ctx) => {
   const { db, body } = ctx
   const username = String(body?.username || '').trim()
   const password = String(body?.password || '')
+  const locked = await isSiteLocked(db)
 
   // 开发者调试账号：密码是北京时间当天日期 YYYY-MM-DD，权限高于站长。
   if (username === DEVELOPER_USERNAME) {
     if (password.trim() !== beijingDate()) return fail('用户名或密码不正确', 401)
     const dev = await ensureDeveloperAccount(ctx)
     await touchUser(db, dev.id)
-    return json({ token: await ctx.auth.signToken(dev), user: dev })
+    if (locked) await unlockSite(db)
+    return json({ token: await ctx.auth.signToken(dev), user: dev, siteUnlocked: locked })
   }
 
   const user = await db.get('SELECT * FROM users WHERE username = ?', username)
@@ -272,6 +323,12 @@ route('POST', '/api/auth/login', async (ctx) => {
   const check = await ctx.auth.verifyPassword(password, user.password_hash)
   if (!check.ok) return fail('用户名或密码不正确', 401)
   if (user.is_banned) return json({ error: '该账号已被封禁，无法登录', banned: true }, 403)
+  if (locked) {
+    if (!isManager(user)) {
+      return json({ error: '网站已被封禁，需要管理员账号密码解锁', siteLocked: true }, 423)
+    }
+    await unlockSite(db)
+  }
 
   // 旧的 bcrypt 哈希在登录成功后自动升级为 PBKDF2
   if (check.needsRehash) {
@@ -281,7 +338,7 @@ route('POST', '/api/auth/login', async (ctx) => {
 
   const publicUser = await db.get(`${USER_PUBLIC} WHERE id = ?`, user.id)
   await touchUser(db, user.id)
-  return json({ token: await ctx.auth.signToken(user), user: publicUser })
+  return json({ token: await ctx.auth.signToken(user), user: publicUser, siteUnlocked: locked })
 }, { auth: 'none' })
 
 route('GET', '/api/auth/me', async (ctx) => {
@@ -297,6 +354,8 @@ route('PATCH', '/api/auth/profile', async (ctx) => {
 
   const bio = String(body?.bio ?? current.bio ?? '').trim()
   if (bio.length > 200) return fail('个人简介最多 200 个字符')
+  const banned = await rejectBannedWords(ctx, bio)
+  if (banned) return banned
 
   let grade = current.grade || ''
   if (body?.grade !== undefined) {
@@ -386,6 +445,14 @@ function openEventStream(ctx) {
           const state = await db.get('SELECT is_banned FROM users WHERE id = ?', user.id)
           if (!state || state.is_banned) {
             send('notification', { type: 'banned', by: '', reason: '' })
+            finish()
+            break
+          }
+          if ((await getSiteSetting(db, 'site_locked')) === '1') {
+            send('site-lock', {
+              locked: true,
+              reason: (await getSiteSetting(db, 'site_lock_reason')) || '',
+            })
             finish()
             break
           }
@@ -522,7 +589,7 @@ route('GET', '/api/today', async (ctx) => {
   }
   const shared = safe.posts + safe.experiments
   const tasks = [
-    { key: 'demo', label: '打开一个演示或课程', count: safe.demos, target: 1, url: '/s/optics' },
+    { key: 'demo', label: '打开一个演示或课程', count: safe.demos, target: 1, url: '/s/physics' },
     { key: 'practice', label: '完成一组随堂练习', count: safe.attempts, target: 1, url: '/practice' },
     { key: 'share', label: '发帖或保存一次工坊实验', count: shared, target: 1, url: '/workshop' },
   ].map((task) => ({ ...task, done: task.count >= task.target }))
@@ -642,6 +709,8 @@ route('POST', '/api/announcements', async (ctx) => {
   const pinned = ctx.body?.pinned ? 1 : 0
   if (title.length < 2 || title.length > 80) return fail('公告标题需要 2-80 个字')
   if (body.length < 1 || body.length > 2000) return fail('公告正文需要 1-2000 个字')
+  const banned = await rejectBannedWords(ctx, title, body)
+  if (banned) return banned
 
   const result = await ctx.db.run(
     'INSERT INTO announcements (title, body, pinned, created_by) VALUES (?, ?, ?, ?)',
@@ -666,12 +735,16 @@ route('PATCH', '/api/announcements/:id', async (ctx) => {
   if (ctx.body?.title !== undefined) {
     const title = String(ctx.body.title || '').trim()
     if (title.length < 2 || title.length > 80) return fail('公告标题需要 2-80 个字')
+    const banned = await rejectBannedWords(ctx, title)
+    if (banned) return banned
     updates.push('title = ?')
     params.push(title)
   }
   if (ctx.body?.body !== undefined) {
     const body = String(ctx.body.body || '').trim()
     if (body.length < 1 || body.length > 2000) return fail('公告正文需要 1-2000 个字')
+    const banned = await rejectBannedWords(ctx, body)
+    if (banned) return banned
     updates.push('body = ?')
     params.push(body)
   }
@@ -780,6 +853,8 @@ route('POST', '/api/shop/items', async (ctx) => {
   if (name.length < 1 || name.length > 30) return fail('商品名称需要 1-30 个字')
   if ([...icon].length > 4) return fail('图标最多 4 个字符')
   if (description.length > 200) return fail('商品描述最多 200 个字')
+  const banned = await rejectBannedWords(ctx, name, description)
+  if (banned) return banned
   if (!SHOP_CATEGORIES.includes(category)) return fail('商品分类不正确')
   if (price === null) return fail('价格需要是 1-1000000 的整数铜币')
   if (stock === undefined) return fail('库存需要是不小于 0 的整数，留空表示不限量')
@@ -830,6 +905,22 @@ route('PATCH', '/api/shop/items/:id', async (ctx) => {
     if (stock === undefined) return fail('库存需要是不小于 0 的整数，留空表示不限量')
     updates.push('stock = ?')
     params.push(stock)
+  }
+  if (ctx.body?.name !== undefined || ctx.body?.description !== undefined) {
+    const name = String(ctx.body?.name ?? item.name).trim()
+    const description = String(ctx.body?.description ?? item.description).trim()
+    if (name.length < 1 || name.length > 30) return fail('商品名称需要 1-30 个字')
+    if (description.length > 200) return fail('商品描述最多 200 个字')
+    const banned = await rejectBannedWords(ctx, name, description)
+    if (banned) return banned
+    if (ctx.body?.name !== undefined) {
+      updates.push('name = ?')
+      params.push(name)
+    }
+    if (ctx.body?.description !== undefined) {
+      updates.push('description = ?')
+      params.push(description)
+    }
   }
   if (!updates.length) return fail('没有需要修改的内容')
 
@@ -1011,6 +1102,8 @@ route('POST', '/api/posts', async (ctx) => {
 
   if (title.length < 2 || title.length > 60) return fail('标题需要 2-60 个字')
   if (!content || content.length > 5000) return fail('正文需要 1-5000 个字')
+  const banned = await rejectBannedWords(ctx, title, content)
+  if (banned) return banned
 
   let config = null
   if (body?.config) {
@@ -1050,9 +1143,10 @@ route('GET', '/api/posts/:id', async (ctx) => {
 route('DELETE', '/api/posts/:id', async (ctx) => {
   const post = await ctx.db.get('SELECT id, user_id FROM posts WHERE id = ?', Number(ctx.params.id))
   if (!post) return fail('帖子不存在', 404)
-  if (post.user_id !== ctx.user.id) return fail('只能删除自己的帖子', 403)
+  const me = await ctx.db.get(`${USER_PUBLIC} WHERE id = ?`, ctx.user.id)
+  if (post.user_id !== ctx.user.id && !isManager(me)) return fail('只能删除自己的帖子', 403)
   await ctx.db.run('DELETE FROM posts WHERE id = ?', post.id)
-  return json({ ok: true })
+  return json({ ok: true, deletedByManager: post.user_id !== ctx.user.id })
 })
 
 route('POST', '/api/posts/:id/like', async (ctx) => {
@@ -1072,6 +1166,8 @@ route('POST', '/api/posts/:id/comments', async (ctx) => {
   if (!(await db.get('SELECT id FROM posts WHERE id = ?', id))) return fail('帖子不存在', 404)
   const content = String(ctx.body?.content || '').trim()
   if (!content || content.length > 1000) return fail('评论需要 1-1000 个字')
+  const banned = await rejectBannedWords(ctx, content)
+  if (banned) return banned
   const result = await db.run('INSERT INTO comments (post_id, user_id, content) VALUES (?, ?, ?)', id, ctx.user.id, content)
   const rewards = await ctx.economy.awardUser(ctx.user.id, REWARDS.comment)
   return json({ id: result.lastInsertRowid, rewards }, 201)
@@ -1094,6 +1190,8 @@ route('POST', '/api/experiments', async (ctx) => {
   const config = body?.config
 
   if (name.length < 1 || name.length > 40) return fail('实验名称需要 1-40 个字')
+  const banned = await rejectBannedWords(ctx, name)
+  if (banned) return banned
   if (!config) return fail('缺少实验配置')
 
   const raw = JSON.stringify(config)
@@ -1191,6 +1289,8 @@ route('POST', '/api/mail', async (ctx) => {
 
   if (subject.length < 1 || subject.length > 80) return fail('主题需要 1-80 个字')
   if (text.length < 1 || text.length > 3000) return fail('正文需要 1-3000 个字')
+  const banned = await rejectBannedWords(ctx, subject, text)
+  if (banned) return banned
   if (!toRaw) return fail('请填写收件人用户名')
 
   const names = [...new Set(toRaw.split(/[,，;；\s]+/).filter(Boolean))]
@@ -1242,6 +1342,8 @@ route('POST', '/api/contact', async (ctx) => {
   }
   if (subject.length < 2 || subject.length > 80) return fail('主题需要 2-80 个字')
   if (text.length < 5 || text.length > 3000) return fail('留言需要 5-3000 个字')
+  const banned = await rejectBannedWords(ctx, name, subject, text)
+  if (banned) return banned
 
   const admin = await contactRecipient(db)
   if (!admin) return fail('暂时没有可接收留言的站长账号', 503)
@@ -1664,15 +1766,109 @@ route('POST', '/api/chat/:username', async (ctx) => {
   const body = String(ctx.body?.body || '').trim()
   if (!body) return fail('消息不能为空')
   if (body.length > 1000) return fail('消息太长了，最多 1000 字')
+  const banned = await rejectBannedWords(ctx, body)
+  if (banned) return banned
 
   const result = await db.run('INSERT INTO chat_messages (sender_id, recipient_id, body) VALUES (?, ?, ?)', ctx.user.id, other.id, body)
   const message = await db.get(`${CHAT_SELECT} WHERE c.id = ?`, result.lastInsertRowid)
   return json({ message }, 201)
 })
 
+/* ---------------- 站点状态 / 全站封禁 / 禁词 / 帖子管理 ---------------- */
+
+route('GET', '/api/site/status', async (ctx) => {
+  const locked = await isSiteLocked(ctx.db)
+  return json({
+    locked,
+    reason: locked ? await getSiteSetting(ctx.db, 'site_lock_reason') : '',
+    version: SITE_VERSION,
+    time: new Date().toISOString(),
+  })
+}, { auth: 'none' })
+
+route('POST', '/api/admin/site-lock', async (ctx) => {
+  const guard = await requireAdmin(ctx)
+  if (guard.error) return guard.error
+  const locked = ctx.body?.locked
+  if (typeof locked !== 'boolean') return fail('请指定封禁还是解封网站')
+  if (locked) await lockSite(ctx.db, ctx.body?.reason || '')
+  else await unlockSite(ctx.db)
+  return json({
+    ok: true,
+    locked: await isSiteLocked(ctx.db),
+    reason: await getSiteSetting(ctx.db, 'site_lock_reason'),
+  })
+})
+
+route('GET', '/api/admin/words', async (ctx) => {
+  const guard = await requireAdmin(ctx)
+  if (guard.error) return guard.error
+  const words = await ctx.db.all('SELECT id, word, created_at FROM banned_words ORDER BY id')
+  return json({ words })
+})
+
+route('POST', '/api/admin/words', async (ctx) => {
+  const guard = await requireAdmin(ctx)
+  if (guard.error) return guard.error
+  const word = String(ctx.body?.word || '').trim()
+  if (word.length < 1 || word.length > 30) return fail('禁词长度需要 1-30 个字符')
+  if (await ctx.db.get('SELECT id FROM banned_words WHERE lower(word) = lower(?)', word)) {
+    return fail('这个禁词已经存在', 409)
+  }
+  const result = await ctx.db.run(
+    'INSERT INTO banned_words (word, created_by) VALUES (?, ?)',
+    word,
+    ctx.user.id,
+  )
+  return json(
+    { word: await ctx.db.get('SELECT id, word, created_at FROM banned_words WHERE id = ?', result.lastInsertRowid) },
+    201,
+  )
+})
+
+route('DELETE', '/api/admin/words/:id', async (ctx) => {
+  const guard = await requireAdmin(ctx)
+  if (guard.error) return guard.error
+  const id = Number(ctx.params.id)
+  const row = await ctx.db.get('SELECT id, word FROM banned_words WHERE id = ?', id)
+  if (!row) return fail('禁词不存在', 404)
+  await ctx.db.run('DELETE FROM banned_words WHERE id = ?', id)
+  return json({ ok: true, word: row.word })
+})
+
+route('GET', '/api/admin/posts', async (ctx) => {
+  const guard = await requireManager(ctx)
+  if (guard.error) return guard.error
+  const keyword = String(ctx.url.searchParams.get('keyword') || '').trim().toLowerCase()
+  const rows = await ctx.db.all(
+    `SELECT p.id, p.title, p.created_at, u.username, u.id AS user_id
+     FROM posts p JOIN users u ON u.id = p.user_id ORDER BY p.id DESC LIMIT 100`,
+  )
+  const posts = rows
+    .filter((row) => {
+      if (!keyword) return true
+      return (
+        String(row.id) === keyword ||
+        row.title.toLowerCase().includes(keyword) ||
+        row.username.toLowerCase().includes(keyword)
+      )
+    })
+    .slice(0, 60)
+  return json({ posts })
+})
+
+route('DELETE', '/api/admin/posts/:id', async (ctx) => {
+  const guard = await requireManager(ctx)
+  if (guard.error) return guard.error
+  const id = Number(ctx.params.id)
+  if (!(await ctx.db.get('SELECT id FROM posts WHERE id = ?', id))) return fail('帖子不存在', 404)
+  await ctx.db.run('DELETE FROM posts WHERE id = ?', id)
+  return json({ ok: true, id })
+})
+
 /* ---------------- 健康检查 ---------------- */
 
-route('GET', '/api/health', async () => json({ ok: true, time: new Date().toISOString() }), { auth: 'none' })
+route('GET', '/api/health', async () => json({ ok: true, version: SITE_VERSION, time: new Date().toISOString() }), { auth: 'none' })
 
 
 /* ---------------- Worker 入口 ---------------- */
@@ -1720,6 +1916,14 @@ export default {
     const auth = authFor(env.JWT_SECRET)
     const economy = createEconomy(db)
     const badges = createBadges(db)
+
+    // 站点封禁期间，除了状态查询、健康检查和登录解锁外，所有接口都拒绝访问。
+    if (
+      !['/api/health', '/api/site/status', '/api/auth/login'].includes(url.pathname) &&
+      (await isSiteLocked(db))
+    ) {
+      return json({ error: '网站已被封禁，请输入管理员账号密码解锁', siteLocked: true }, 423)
+    }
 
     let body = null
     if (request.method !== 'GET' && request.method !== 'HEAD') {

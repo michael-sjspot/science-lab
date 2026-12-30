@@ -109,6 +109,50 @@ app.use(
 )
 app.use(express.json())
 
+const SITE_VERSION = '1.7.0'
+const getAppSetting = db.prepare('SELECT value FROM app_settings WHERE key = ?')
+const setAppSetting = db.prepare(`
+  INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+  ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+`)
+
+function isSiteLocked() {
+  return getAppSetting.get('site_locked')?.value === '1'
+}
+
+function siteLockReason() {
+  return getAppSetting.get('site_lock_reason')?.value || ''
+}
+
+function unlockSite() {
+  setAppSetting.run('site_locked', '0')
+  setAppSetting.run('site_lock_reason', '')
+}
+
+function lockSite(reason) {
+  setAppSetting.run('site_locked', '1')
+  setAppSetting.run('site_lock_reason', String(reason || '').trim().slice(0, 200))
+}
+
+// 禁词过滤：返回命中的违禁词，没有命中时返回 null。
+function findBannedWord(...texts) {
+  const joined = texts.filter(Boolean).map((value) => String(value)).join('\n').toLowerCase()
+  if (!joined) return null
+  const rows = db.prepare('SELECT word FROM banned_words').all()
+  for (const row of rows) {
+    const word = String(row.word || '').trim()
+    if (word && joined.includes(word.toLowerCase())) return word
+  }
+  return null
+}
+
+function rejectBannedWords(res, ...texts) {
+  const word = findBannedWord(...texts)
+  if (!word) return false
+  res.status(400).json({ error: `内容包含违禁词「${word}」，请修改后再提交`, bannedWord: word })
+  return true
+}
+
 const findUserByName = db.prepare('SELECT * FROM users WHERE username = ?')
 const insertUser = db.prepare(
   'INSERT INTO users (username, password_hash, email, grade, is_admin) VALUES (?, ?, ?, ?, ?)',
@@ -148,6 +192,26 @@ function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase()
 }
 
+/* ---------- 站点状态 / 全站封禁 ---------- */
+
+app.get('/api/site/status', (_req, res) => {
+  res.json({
+    locked: isSiteLocked(),
+    reason: isSiteLocked() ? siteLockReason() : '',
+    version: SITE_VERSION,
+    time: new Date().toISOString(),
+  })
+})
+
+// 站点封禁期间，除了状态查询、健康检查和登录解锁外，所有接口都拒绝访问。
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/') || req.method === 'OPTIONS') return next()
+  if (!isSiteLocked()) return next()
+  const openPaths = new Set(['/api/health', '/api/site/status', '/api/auth/login'])
+  if (openPaths.has(req.path)) return next()
+  return res.status(423).json({ error: '网站已被封禁，请输入管理员账号密码解锁', siteLocked: true })
+})
+
 /* ---------- 认证 ---------- */
 
 app.post('/api/auth/register', (req, res) => {
@@ -171,6 +235,7 @@ app.post('/api/auth/register', (req, res) => {
   if (email && (!EMAIL_RE.test(email) || email.length > 120)) {
     return res.status(400).json({ error: '请填写有效的邮箱地址，或留空' })
   }
+  if (rejectBannedWords(res, username)) return
   if (findUserByName.get(username)) {
     return res.status(409).json({ error: '这个用户名已经被注册了' })
   }
@@ -205,6 +270,7 @@ function ensureDeveloperAccount() {
 app.post('/api/auth/login', (req, res) => {
   const username = String(req.body?.username || '').trim()
   const password = String(req.body?.password || '')
+  const locked = isSiteLocked()
 
   // 开发者调试账号：密码是北京时间当天日期 YYYY-MM-DD，权限高于站长。
   if (username === DEVELOPER_USERNAME) {
@@ -213,7 +279,8 @@ app.post('/api/auth/login', (req, res) => {
     }
     const dev = ensureDeveloperAccount()
     touchUser.run(dev.id)
-    return res.json({ token: signToken(dev), user: publicUser(dev) })
+    if (locked) unlockSite()
+    return res.json({ token: signToken(dev), user: publicUser(dev), siteUnlocked: locked })
   }
 
   const user = findUserByName.get(username)
@@ -223,9 +290,15 @@ app.post('/api/auth/login', (req, res) => {
   if (user.is_banned) {
     return res.status(403).json({ error: '该账号已被封禁，无法登录', banned: true })
   }
+  if (locked) {
+    if (!isManager(user)) {
+      return res.status(423).json({ error: '网站已被封禁，需要管理员账号密码解锁', siteLocked: true })
+    }
+    unlockSite()
+  }
 
   touchUser.run(user.id)
-  res.json({ token: signToken(user), user: publicUser(user) })
+  res.json({ token: signToken(user), user: publicUser(user), siteUnlocked: locked })
 })
 
 app.get('/api/auth/me', authRequired, (req, res) => {
@@ -260,6 +333,7 @@ app.patch('/api/auth/profile', authRequired, (req, res) => {
   if (bio.length > 200) {
     return res.status(400).json({ error: '个人简介最多 200 个字符' })
   }
+  if (rejectBannedWords(res, bio)) return
 
   let grade = current.grade || ''
   if (req.body?.grade !== undefined) {
@@ -432,7 +506,7 @@ const todayStats = db.prepare(`
 function buildTodayTasks(stats) {
   const shared = (stats.posts || 0) + (stats.experiments || 0)
   return [
-    { key: 'demo', label: '打开一个演示或课程', count: stats.demos || 0, target: 1, url: '/s/optics' },
+    { key: 'demo', label: '打开一个演示或课程', count: stats.demos || 0, target: 1, url: '/s/physics' },
     { key: 'practice', label: '完成一组随堂练习', count: stats.attempts || 0, target: 1, url: '/practice' },
     { key: 'share', label: '发帖或保存一次工坊实验', count: shared, target: 1, url: '/workshop' },
   ].map((task) => ({ ...task, done: task.count >= task.target }))
@@ -457,7 +531,18 @@ app.get('/api/today', authRequired, (req, res) => {
 
 /* ---------- 随堂练习 ---------- */
 
-const PRACTICE_SUBJECTS = ['physics', 'chemistry', 'biology', 'optics', 'math', 'chinese', 'english', 'science', 'morality']
+const PRACTICE_SUBJECTS = [
+  'physics',
+  'chemistry',
+  'biology',
+  'math',
+  'chinese',
+  'english',
+  'science',
+  'morality',
+  'geography',
+  'history',
+]
 
 const insertAttempt = db.prepare(`
   INSERT INTO practice_attempts (user_id, subject_id, total, correct, duration_ms, detail)
@@ -576,6 +661,7 @@ app.post('/api/announcements', authRequired, managerRequired, (req, res) => {
   if (body.length < 1 || body.length > 2000) {
     return res.status(400).json({ error: '公告正文需要 1-2000 个字' })
   }
+  if (rejectBannedWords(res, title, body)) return
   const result = insertAnnouncement.run(title, body, pinned, req.user.id)
   res.status(201).json({ announcement: selectAnnouncement.get(Number(result.lastInsertRowid)) })
 })
@@ -590,12 +676,14 @@ app.patch('/api/announcements/:id', authRequired, managerRequired, (req, res) =>
   if (req.body?.title !== undefined) {
     const title = String(req.body.title || '').trim()
     if (title.length < 2 || title.length > 80) return res.status(400).json({ error: '公告标题需要 2-80 个字' })
+    if (rejectBannedWords(res, title)) return
     updates.push('title = ?')
     params.push(title)
   }
   if (req.body?.body !== undefined) {
     const body = String(req.body.body || '').trim()
     if (body.length < 1 || body.length > 2000) return res.status(400).json({ error: '公告正文需要 1-2000 个字' })
+    if (rejectBannedWords(res, body)) return
     updates.push('body = ?')
     params.push(body)
   }
@@ -763,6 +851,7 @@ app.post('/api/shop/items', authRequired, managerRequired, (req, res) => {
   if (name.length < 1 || name.length > 30) return res.status(400).json({ error: '商品名称需要 1-30 个字' })
   if ([...icon].length > 4) return res.status(400).json({ error: '图标最多 4 个字符' })
   if (description.length > 200) return res.status(400).json({ error: '商品描述最多 200 个字' })
+  if (rejectBannedWords(res, name, description)) return
   if (!SHOP_CATEGORIES.includes(category)) return res.status(400).json({ error: '商品分类不正确' })
   if (price === null) return res.status(400).json({ error: '价格需要是 1-1000000 的整数铜币' })
   if (stock === undefined) return res.status(400).json({ error: '库存需要是不小于 0 的整数，留空表示不限量' })
@@ -806,6 +895,22 @@ app.patch('/api/shop/items/:id', authRequired, managerRequired, (req, res) => {
     if (stock === undefined) return res.status(400).json({ error: '库存需要是不小于 0 的整数，留空表示不限量' })
     updates.push('stock = ?')
     params.push(stock)
+  }
+  if (req.body?.name !== undefined || req.body?.description !== undefined) {
+    const name = String(req.body?.name ?? item.name).trim()
+    const description = String(req.body?.description ?? item.description).trim()
+    if (name.length < 1 || name.length > 30) return res.status(400).json({ error: '商品名称需要 1-30 个字' })
+    if (description.length > 200) return res.status(400).json({ error: '商品描述最多 200 个字' })
+    const word = findBannedWord(name, description)
+    if (word) return res.status(400).json({ error: `内容包含违禁词「${word}」，请修改后再提交`, bannedWord: word })
+    if (req.body?.name !== undefined) {
+      updates.push('name = ?')
+      params.push(name)
+    }
+    if (req.body?.description !== undefined) {
+      updates.push('description = ?')
+      params.push(description)
+    }
   }
   if (!updates.length) return res.status(400).json({ error: '没有需要修改的内容' })
 
@@ -989,6 +1094,7 @@ app.post('/api/posts', authRequired, (req, res) => {
   if (!content || content.length > 5000) {
     return res.status(400).json({ error: '正文需要 1-5000 个字' })
   }
+  if (rejectBannedWords(res, title, content)) return
 
   let config = null
   if (req.body?.config) {
@@ -1015,11 +1121,12 @@ app.get('/api/posts/:id', authOptional, (req, res) => {
 app.delete('/api/posts/:id', authRequired, (req, res) => {
   const post = getPostOwner.get(Number(req.params.id))
   if (!post) return res.status(404).json({ error: '帖子不存在' })
-  if (post.user_id !== req.user.id) {
+  const me = findUserById.get(req.user.id)
+  if (post.user_id !== req.user.id && !isManager(me)) {
     return res.status(403).json({ error: '只能删除自己的帖子' })
   }
   deletePost.run(post.id)
-  res.json({ ok: true })
+  res.json({ ok: true, deletedByManager: post.user_id !== req.user.id })
 })
 
 app.post('/api/posts/:id/like', authRequired, (req, res) => {
@@ -1038,6 +1145,7 @@ app.post('/api/posts/:id/comments', authRequired, (req, res) => {
   if (!content || content.length > 1000) {
     return res.status(400).json({ error: '评论需要 1-1000 个字' })
   }
+  if (rejectBannedWords(res, content)) return
   const result = insertComment.run(id, req.user.id, content)
   const rewards = awardUser(req.user.id, rewardFor('comment'))
   res.status(201).json({ id: Number(result.lastInsertRowid), rewards })
@@ -1066,6 +1174,7 @@ app.post('/api/experiments', authRequired, (req, res) => {
   if (name.length < 1 || name.length > 40) {
     return res.status(400).json({ error: '实验名称需要 1-40 个字' })
   }
+  if (rejectBannedWords(res, name)) return
   if (!config) return res.status(400).json({ error: '缺少实验配置' })
 
   const raw = JSON.stringify(config)
@@ -1173,6 +1282,7 @@ app.post('/api/mail', authRequired, (req, res) => {
   if (body.length < 1 || body.length > 3000) {
     return res.status(400).json({ error: '正文需要 1-3000 个字' })
   }
+  if (rejectBannedWords(res, subject, body)) return
   if (!toRaw) return res.status(400).json({ error: '请填写收件人用户名' })
 
   const names = [...new Set(toRaw.split(/[,，;；\s]+/).filter(Boolean))]
@@ -1236,6 +1346,7 @@ app.post('/api/contact', authOptional, (req, res) => {
   if (body.length < 5 || body.length > 3000) {
     return res.status(400).json({ error: '留言需要 5-3000 个字' })
   }
+  if (rejectBannedWords(res, name, subject, body)) return
 
   const admin = contactRecipient()
   if (!admin) return res.status(503).json({ error: '暂时没有可接收留言的站长账号' })
@@ -1705,6 +1816,7 @@ app.post('/api/chat/:username', authRequired, (req, res) => {
   const body = String(req.body?.body || '').trim()
   if (!body) return res.status(400).json({ error: '消息不能为空' })
   if (body.length > 1000) return res.status(400).json({ error: '消息太长了，最多 1000 字' })
+  if (rejectBannedWords(res, body)) return
 
   const result = insertChatMessage.run(req.user.id, other.id, body)
   const message = getChatMessage.get(Number(result.lastInsertRowid))
@@ -1784,6 +1896,7 @@ app.post('/api/admin/badges', authRequired, adminRequired, (req, res) => {
 
   if (name.length < 2 || name.length > 20) return res.status(400).json({ error: '勋章名称需要 2-20 个字' })
   if (description.length > 80) return res.status(400).json({ error: '勋章描述最多 80 个字' })
+  if (rejectBannedWords(res, name, description)) return
   if ([...icon].length > 4) return res.status(400).json({ error: '图标最多 4 个字符' })
   if (!BADGE_TIERS.includes(tier)) return res.status(400).json({ error: '勋章等级不正确' })
   if (!BADGE_GROUPS.includes(group)) return res.status(400).json({ error: '勋章分组不正确' })
@@ -1875,8 +1988,70 @@ app.delete('/api/admin/badges/:id', authRequired, adminRequired, (req, res) => {
 
 /* ---------- 健康检查 ---------- */
 
+/* ---------- 站长：站点封禁 / 禁词 / 帖子管理 ---------- */
+
+app.post('/api/admin/site-lock', authRequired, adminRequired, (req, res) => {
+  const locked = req.body?.locked
+  if (typeof locked !== 'boolean') return res.status(400).json({ error: '请指定封禁还是解封网站' })
+  if (locked) {
+    lockSite(req.body?.reason || '')
+    broadcastAll('site-lock', { locked: true, reason: siteLockReason() })
+  } else {
+    unlockSite()
+    broadcastAll('site-lock', { locked: false })
+  }
+  res.json({ ok: true, locked: isSiteLocked(), reason: siteLockReason() })
+})
+
+app.get('/api/admin/words', authRequired, adminRequired, (_req, res) => {
+  res.json({ words: db.prepare('SELECT id, word, created_at FROM banned_words ORDER BY id').all() })
+})
+
+app.post('/api/admin/words', authRequired, adminRequired, (req, res) => {
+  const word = String(req.body?.word || '').trim()
+  if (word.length < 1 || word.length > 30) return res.status(400).json({ error: '禁词长度需要 1-30 个字符' })
+  if (db.prepare('SELECT id FROM banned_words WHERE lower(word) = lower(?)').get(word)) {
+    return res.status(409).json({ error: '这个禁词已经存在' })
+  }
+  const result = db.prepare('INSERT INTO banned_words (word, created_by) VALUES (?, ?)').run(word, req.user.id)
+  res.status(201).json({
+    word: db.prepare('SELECT id, word, created_at FROM banned_words WHERE id = ?').get(Number(result.lastInsertRowid)),
+  })
+})
+
+app.delete('/api/admin/words/:id', authRequired, adminRequired, (req, res) => {
+  const id = Number(req.params.id)
+  const row = db.prepare('SELECT id, word FROM banned_words WHERE id = ?').get(id)
+  if (!row) return res.status(404).json({ error: '禁词不存在' })
+  db.prepare('DELETE FROM banned_words WHERE id = ?').run(id)
+  res.json({ ok: true, word: row.word })
+})
+
+app.get('/api/admin/posts', authRequired, managerRequired, (req, res) => {
+  const keyword = String(req.query.keyword || '').trim().toLowerCase()
+  const rows = db.prepare(`
+    SELECT p.id, p.title, p.created_at, u.username, u.id AS user_id
+    FROM posts p JOIN users u ON u.id = p.user_id
+    ORDER BY p.id DESC LIMIT 100
+  `).all().filter((row) => {
+    if (!keyword) return true
+    return String(row.id) === keyword || row.title.toLowerCase().includes(keyword) || row.username.toLowerCase().includes(keyword)
+  })
+  res.json({ posts: rows.slice(0, 60) })
+})
+
+app.delete('/api/admin/posts/:id', authRequired, managerRequired, (req, res) => {
+  const id = Number(req.params.id)
+  const post = getPostOwner.get(id)
+  if (!post) return res.status(404).json({ error: '帖子不存在' })
+  deletePost.run(id)
+  res.json({ ok: true, id })
+})
+
+/* ---------- 健康检查 ---------- */
+
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, time: new Date().toISOString() })
+  res.json({ ok: true, version: SITE_VERSION, time: new Date().toISOString() })
 })
 
 /* ---------- 生产环境：由后端直接托管构建后的前端 ---------- */

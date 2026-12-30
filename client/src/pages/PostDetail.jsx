@@ -198,11 +198,20 @@ export default function PostDetail() {
             {post.like_count} 赞
           </button>
           <span className="comment-count">💬 {comments.length} 条评论</span>
-          {user && user.username === post.username && (
-            <button type="button" className="btn ghost small danger" onClick={() => setDeleteOpen(true)}>
-              删除帖子
-            </button>
-          )}
+          {user &&
+            (user.username === post.username ||
+              user.is_admin ||
+              user.is_vice_admin ||
+              user.is_developer) && (
+              <button
+                type="button"
+                className="btn ghost small danger"
+                onClick={() => setDeleteOpen(true)}
+              >
+                删除帖子
+                {user.username !== post.username ? '（管理）' : ''}
+              </button>
+            )}
         </div>
       </article>
 
@@ -251,7 +260,11 @@ export default function PostDetail() {
       <ConfirmDialog
         open={deleteOpen}
         title="删除帖子"
-        message="确定删除这篇帖子吗？评论和点赞也会一起删除。"
+        message={
+          user?.username !== post.username
+            ? `你正在以管理员身份删除 @${post.username} 的帖子，评论和点赞也会一起删除。确定继续吗？`
+            : '确定删除这篇帖子吗？评论和点赞也会一起删除。'
+        }
         confirmText="删除"
         danger
         busy={busy}

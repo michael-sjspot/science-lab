@@ -55,12 +55,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://www.science-lab.cn/s/math</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
@@ -91,6 +85,18 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://www.science-lab.cn/s/geography</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://www.science-lab.cn/s/physics/pendulum</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -109,13 +115,13 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/lens</loc>
+    <loc>https://www.science-lab.cn/s/physics/lens</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/bench</loc>
+    <loc>https://www.science-lab.cn/s/physics/bench</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -157,7 +163,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/prism</loc>
+    <loc>https://www.science-lab.cn/s/physics/prism</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -289,43 +295,43 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/reflection</loc>
+    <loc>https://www.science-lab.cn/s/physics/reflection</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/refraction</loc>
+    <loc>https://www.science-lab.cn/s/physics/refraction</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/planemirror</loc>
+    <loc>https://www.science-lab.cn/s/physics/planemirror</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/pinhole</loc>
+    <loc>https://www.science-lab.cn/s/physics/pinhole</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/concavelens</loc>
+    <loc>https://www.science-lab.cn/s/physics/concavelens</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/fiber</loc>
+    <loc>https://www.science-lab.cn/s/physics/fiber</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/colormix</loc>
+    <loc>https://www.science-lab.cn/s/physics/colormix</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -367,13 +373,13 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/telescope</loc>
+    <loc>https://www.science-lab.cn/s/physics/telescope</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/eyecorrection</loc>
+    <loc>https://www.science-lab.cn/s/physics/eyecorrection</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -535,49 +541,49 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/microscope</loc>
+    <loc>https://www.science-lab.cn/s/physics/microscope</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/spherical</loc>
+    <loc>https://www.science-lab.cn/s/physics/spherical</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/diffraction</loc>
+    <loc>https://www.science-lab.cn/s/physics/diffraction</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/interference</loc>
+    <loc>https://www.science-lab.cn/s/physics/interference</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/polarization</loc>
+    <loc>https://www.science-lab.cn/s/physics/polarization</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/photoelectric</loc>
+    <loc>https://www.science-lab.cn/s/physics/photoelectric</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/spectrum</loc>
+    <loc>https://www.science-lab.cn/s/physics/spectrum</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/camera</loc>
+    <loc>https://www.science-lab.cn/s/physics/camera</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -991,121 +997,121 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/eclipse</loc>
+    <loc>https://www.science-lab.cn/s/physics/eclipse</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/rainbow</loc>
+    <loc>https://www.science-lab.cn/s/physics/rainbow</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/mirage</loc>
+    <loc>https://www.science-lab.cn/s/physics/mirage</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/apparentdepth</loc>
+    <loc>https://www.science-lab.cn/s/physics/apparentdepth</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/totalprism</loc>
+    <loc>https://www.science-lab.cn/s/physics/totalprism</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/lenscombo</loc>
+    <loc>https://www.science-lab.cn/s/physics/lenscombo</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/magnifier</loc>
+    <loc>https://www.science-lab.cn/s/physics/magnifier</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/projector</loc>
+    <loc>https://www.science-lab.cn/s/physics/projector</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/periscope</loc>
+    <loc>https://www.science-lab.cn/s/physics/periscope</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/kaleidoscope</loc>
+    <loc>https://www.science-lab.cn/s/physics/kaleidoscope</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/opticalmodulation</loc>
+    <loc>https://www.science-lab.cn/s/physics/opticalmodulation</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/laser</loc>
+    <loc>https://www.science-lab.cn/s/physics/laser</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/fluorescence</loc>
+    <loc>https://www.science-lab.cn/s/physics/fluorescence</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/infraredtemp</loc>
+    <loc>https://www.science-lab.cn/s/physics/infraredtemp</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/uvsterilize</loc>
+    <loc>https://www.science-lab.cn/s/physics/uvsterilize</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/colorfilter</loc>
+    <loc>https://www.science-lab.cn/s/physics/colorfilter</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/lightspeed</loc>
+    <loc>https://www.science-lab.cn/s/physics/lightspeed</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/opticalillusion</loc>
+    <loc>https://www.science-lab.cn/s/physics/opticalillusion</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/brewster</loc>
+    <loc>https://www.science-lab.cn/s/physics/brewster</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/threedmovie</loc>
+    <loc>https://www.science-lab.cn/s/physics/threedmovie</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -1951,241 +1957,241 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-rectilinear-propagation</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-rectilinear-propagation</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-reflection-law</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-reflection-law</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-plane-mirror-image</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-plane-mirror-image</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-refraction-law</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-refraction-law</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-total-internal-reflection</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-total-internal-reflection</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-convex-lens-imaging</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-convex-lens-imaging</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-concave-lens-divergence</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-concave-lens-divergence</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-eye-vision-correction</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-eye-vision-correction</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-microscope-path</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-microscope-path</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-telescope-path</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-telescope-path</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-dispersion</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-dispersion</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-laser-coherence</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-laser-coherence</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-photography-aperture</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-photography-aperture</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-projector</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-projector</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-magnifier</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-magnifier</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-rainbow</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-rainbow</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-polarization</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-polarization</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-photoelectric-effect</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-photoelectric-effect</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-spectrum-color</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-spectrum-color</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-lab-safety</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-lab-safety</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-spherical-mirror</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-spherical-mirror</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-prism-refraction</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-prism-refraction</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-eye-model</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-eye-model</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-camera-imaging</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-camera-imaging</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-color-vision</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-color-vision</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-infrared-ultraviolet</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-infrared-ultraviolet</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-interference</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-interference</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-diffraction</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-diffraction</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-double-slit</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-double-slit</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-thin-film</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-thin-film</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-em-nature</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-em-nature</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-polarization-application</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-polarization-application</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-holography</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-holography</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-fiber-optic</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-fiber-optic</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-telescope-magnification</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-telescope-magnification</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-microscope-resolution</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-microscope-resolution</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-laser-application</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-laser-application</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-optical-materials</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-optical-materials</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-x-ray</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-x-ray</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.science-lab.cn/s/optics/optics-experiment-design</loc>
+    <loc>https://www.science-lab.cn/s/physics/optics-experiment-design</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -2653,6 +2659,126 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-spring-festival</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-laba-porridge</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-robinson</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-hurry</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-serve-people</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-classical-two</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-festival-poems</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-primary-g6b-tom-sawyer</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-spring</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-jinan-winter</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-baicaoyuan</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-analects</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-admonish-son</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-emperors-new-clothes</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-deng-jiaxian</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-say-and-do</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-sunquan</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-mulan</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-ahuang</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/chinese/chinese-g7-wisteria</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.science-lab.cn/s/english/english-primary-g6-unit1-how-can-i-get-there</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -2696,6 +2822,114 @@
   </url>
   <url>
     <loc>https://www.science-lab.cn/s/english/english-primary-g6-recycle-2</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-primary-g6b-unit1-tallest</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-primary-g6b-unit2-last-weekend</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-primary-g6b-unit3-where-did-you-go</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-primary-g6b-unit4-then-and-now</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-primary-g6b-unit5-what-would-you-like</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-primary-g6b-unit6-how-do-you-feel</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit1-make-friends</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit2-family-photo</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit3-school-things</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit4-where-things-are</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit5-sports</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit6-food</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit7-can-you-play</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit8-daily-routine</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit9-transportation</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit10-school-rules</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit11-animals</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/english/english-g7-unit12-present-continuous</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -2761,6 +2995,36 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.science-lab.cn/s/science/science-primary-g6b-change-of-matter</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/science/science-primary-g6b-rust-prevention</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/science/science-primary-g6b-life-and-matter</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/science/science-primary-g6b-universe</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/science/science-primary-g6b-environment</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.science-lab.cn/s/morality/morality-primary-g6-law-in-life</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -2810,6 +3074,330 @@
   </url>
   <url>
     <loc>https://www.science-lab.cn/s/morality/morality-primary-g6-law-and-rights</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-primary-g6b-respect-diversity</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-primary-g6b-early-warning</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-primary-g6b-peaceful-world</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-primary-g6b-protect-earth</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-primary-g6b-together-future</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-new-start</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-discover-self</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-friendship</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-learning</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-collective</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-emotions</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-life</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-dignity</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-law</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/morality/morality-g7-protect-minors</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g6-earth-shape</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g6-latitude-longitude</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g6-maps</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g6-land-sea</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g6-weather-climate</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g6-people</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-asia</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-japan</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-southeast-asia</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-india</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-russia</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-middle-east</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-western-europe</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-sub-saharan-africa</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-australia</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-usa</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/geography/geography-g7-poles</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-origins</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-xia-shang-zhou</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-spring-autumn-warring</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-qin-han</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-three-kingdoms</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-sui-tang</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-song-yuan</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g6-ming-qing</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-prehistoric</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-xia-shang-zhou</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-qin-han</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-three-kingdoms</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-sui-tang</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-song-yuan</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-ming</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-qing</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/history/history-g7-ancient-civilizations</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/math/math-g7-geometric-shapes</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/math/math-g7-intersecting-lines</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/math/math-g7-data-survey</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/math/math-g7-linear-equation-applications</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.science-lab.cn/s/math/math-g7-data-charts</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

@@ -197,6 +197,14 @@ db.exec(`
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS banned_words (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    word TEXT UNIQUE NOT NULL,
+    created_by INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+  );
+
   CREATE TABLE IF NOT EXISTS custom_badges (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -337,6 +345,32 @@ const seedShopV2 = [
   ['周末冲刺包', '⏱️', '周末做练习前的能量补给，30 分钟双加成。', '礼包', 128, 50, 'both_boost', 20, 30],
   ['学霸福袋', '🍀', '随机获得铜币，并附赠 45 分钟双加成。', '礼包', 180, 30, 'lucky_bag', 20, 45],
 ]
+
+// 默认禁词词库：只写入一次，之后可在后台指令台用 addword / delword 维护。
+if (!hasMeta.get('seed_banned_words_v1')) {
+  const defaultWords = [
+    '傻逼',
+    '傻b',
+    '操你妈',
+    '草泥马',
+    '贱人',
+    '脑残',
+    '智障',
+    '去死',
+    '约炮',
+    '色情',
+    '赌博',
+    '博彩',
+    '刷单',
+    '代考',
+    '加我微信',
+    '免费领取',
+    '垃圾网站',
+  ]
+  const insertWord = db.prepare('INSERT OR IGNORE INTO banned_words (word) VALUES (?)')
+  for (const word of defaultWords) insertWord.run(word)
+  db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('seed_banned_words_v1', datetime('now'))").run()
+}
 
 if (!hasMeta.get('seed_shop_v2')) {
   const insertExtraShop = db.prepare(`

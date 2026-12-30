@@ -1,18 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api.js'
+import { SITE_VERSION, SITE_RELEASE_NAME } from '../version.js'
 
 const COMMANDS = [
   { cmd: 'help', usage: 'help', desc: '查看这份指令列表' },
   { cmd: 'clear', usage: 'clear', desc: '清空指令台屏幕（别名 cls）' },
   { cmd: 'me', usage: 'me', desc: '查看当前登录账号与身份（别名 whoami）' },
+  { cmd: 'version', usage: 'version', desc: '查看网站当前版本号（别名 ver）' },
+  { cmd: 'siteban', usage: 'siteban [原因]', desc: '封禁整个网站：所有用户只能停在锁站登录页，需管理员密码解锁' },
+  { cmd: 'siteunlock', usage: 'siteunlock', desc: '解除整站封禁（也可以管理员重新登录自动解锁）' },
+  { cmd: 'sitestatus', usage: 'sitestatus', desc: '查看网站封禁状态与原因' },
   { cmd: 'users', usage: 'users [关键词]', desc: '列出注册用户，可按用户名、年级、邮箱或编号筛选' },
   { cmd: 'online', usage: 'online [关键词]', desc: '列出当前在线用户' },
-  { cmd: 'stats', usage: 'stats', desc: '统计注册、在线、封禁与邮箱情况' },
+  { cmd: 'stats', usage: 'stats', desc: '统计注册、在线、封禁、禁词与帖子情况' },
   { cmd: 'ban', usage: 'ban <用户名> [原因]', desc: '封禁普通用户并立即将其踢下线' },
   { cmd: 'unban', usage: 'unban <用户名>', desc: '解除普通用户的封禁' },
   { cmd: 'vice', usage: 'vice <用户名>', desc: '任命副站长' },
   { cmd: 'unvice', usage: 'unvice <用户名>', desc: '取消副站长' },
+  { cmd: 'words', usage: 'words [关键词]', desc: '列出禁词词库，可按关键词或编号筛选' },
+  { cmd: 'addword', usage: 'addword <禁词>', desc: '向禁词库添加一个禁词，立即对所有内容生效' },
+  { cmd: 'delword', usage: 'delword <编号|禁词>', desc: '按编号或词面删除一个禁词' },
+  { cmd: 'posts', usage: 'posts [关键词]', desc: '列出社区帖子，可按编号、标题或作者筛选' },
+  { cmd: 'delpost', usage: 'delpost <帖子编号>', desc: '删除任意一篇帖子（站长、副站长与开发者可用）' },
   { cmd: 'open', usage: 'open <页面>', desc: '打开后台页面：users / rewards / badges / help / announcements / shop' },
   { cmd: 'date', usage: 'date', desc: '显示当前北京时间' },
   { cmd: 'echo', usage: 'echo <文字>', desc: '原样输出文字' },
@@ -22,9 +32,16 @@ const ALIASES = {
   '?': 'help',
   cls: 'clear',
   whoami: 'me',
+  ver: 'version',
   list: 'users',
   ls: 'users',
   find: 'users',
+  site: 'sitestatus',
+  lock: 'siteban',
+  unlock: 'siteunlock',
+  word: 'words',
+  post: 'posts',
+  rm: 'delpost',
 }
 
 const ALIAS_MAP = {
@@ -43,11 +60,12 @@ const OPEN_PAGES = {
 
 const HELP_TEXT = [
   '指令台常用指令（不区分大小写，按 Enter 执行）：',
-  ...COMMANDS.map((item) => `  ${item.usage.padEnd(28, ' ')} ${item.desc}`),
+  ...COMMANDS.map((item) => `  ${item.usage.padEnd(30, ' ')} ${item.desc}`),
   '',
   '提示：',
   '  · ↑ / ↓ 查看历史指令，Tab 自动补全指令名称',
   '  · 所有操作仍然经过后台二次密码验证和服务器权限校验',
+  '  · 封禁网站后所有用户停在锁站登录页，管理员重新登录会自动解锁',
   '  · 站长与副站长不能互相封禁，开发者调试账号不能被封禁或任命',
 ].join('\n')
 
@@ -89,7 +107,7 @@ export default function AdminConsole({ user }) {
     {
       id: 0,
       type: 'system',
-      text: `知理实验室 · 管理指令台已连接\n当前身份：${roleLabel(user)}（${user?.username || ''}）\n输入 help 查看常用指令。`,
+      text: `知理实验室 v${SITE_VERSION} · 管理指令台已连接\n当前身份：${roleLabel(user)}（${user?.username || ''}）\n输入 help 查看常用指令。`,
     },
   ])
   const [value, setValue] = useState('')
@@ -154,14 +172,23 @@ export default function AdminConsole({ user }) {
     const banned = users.filter((u) => u.is_banned).length
     const managers = users.filter((u) => u.is_admin || u.is_vice_admin || u.is_developer).length
     const withEmail = users.filter((u) => u.email).length
+    const [wordData, postData, statusData] = await Promise.all([
+      api('/api/admin/words').catch(() => ({ words: [] })),
+      api('/api/admin/posts').catch(() => ({ posts: [] })),
+      api('/api/site/status').catch(() => ({})),
+    ])
     push(
       'output',
       [
+        `网站版本：v${SITE_VERSION}（${SITE_RELEASE_NAME}）`,
+        `网站封禁：${statusData.locked ? `已封禁（${statusData.reason || '无原因'}）` : '正常'}`,
         `注册用户：${users.length}`,
         `当前在线：${online}`,
-        `已封禁：${banned}`,
+        `已封禁账号：${banned}`,
         `管理账号：${managers}`,
         `留有邮箱：${withEmail}`,
+        `禁词数量：${(wordData.words || []).length}`,
+        `社区帖子：${(postData.posts || []).length}（最近 100 篇）`,
       ].join('\n'),
     )
   }
@@ -212,6 +239,104 @@ export default function AdminConsole({ user }) {
     push('success', enabled ? `已任命 ${target.username} 为副站长。` : `已取消 ${target.username} 的副站长权限。`)
   }
 
+  async function handleSiteBan(reason) {
+    const res = await api('/api/admin/site-lock', {
+      method: 'POST',
+      body: { locked: true, reason },
+    })
+    push(
+      'success',
+      `已封禁网站。所有用户只能停在锁站登录页，需要管理员账号密码解锁。${res.reason ? `\n原因：${res.reason}` : ''}`,
+    )
+    // 本机也会立刻进入锁站页；管理员重新输入账号密码即可解锁进入。
+    window.dispatchEvent(new CustomEvent('site-lock-command', { detail: res.reason || reason || '' }))
+  }
+
+  async function handleSiteUnlock() {
+    await api('/api/admin/site-lock', { method: 'POST', body: { locked: false } })
+    push('success', '已解除整站封禁，网站恢复正常访问。')
+  }
+
+  async function showSiteStatus() {
+    const data = await api('/api/site/status')
+    push(
+      'output',
+      [
+        `网站状态：${data.locked ? '已封禁' : '正常'}`,
+        `封禁原因：${data.reason || '（无）'}`,
+        `网站版本：v${data.version || SITE_VERSION}`,
+      ].join('\n'),
+    )
+  }
+
+  async function showWords(keyword) {
+    const { words = [] } = await api('/api/admin/words')
+    const text = keyword.trim().toLowerCase()
+    const list = words.filter((w) => {
+      if (!text) return true
+      return String(w.id) === text || String(w.word).toLowerCase().includes(text)
+    })
+    if (!list.length) {
+      push('muted', text ? `没有找到匹配「${keyword}」的禁词。` : '禁词库为空。')
+      return
+    }
+    const lines = list.map((w) => `#${String(w.id).padEnd(3, ' ')} ${w.word}`)
+    push('output', `禁词库（${list.length}）\n${lines.join('\n')}`)
+  }
+
+  async function addWord(word) {
+    const text = word.trim()
+    if (!text) {
+      push('error', '用法：addword <禁词>')
+      return
+    }
+    const res = await api('/api/admin/words', { method: 'POST', body: { word: text } })
+    push('success', `已添加禁词「${res.word?.word || text}」（编号 #${res.word?.id ?? '?'}），立即生效。`)
+  }
+
+  async function delWord(targetInput) {
+    const target = targetInput.trim()
+    if (!target) {
+      push('error', '用法：delword <编号|禁词>')
+      return
+    }
+    const { words = [] } = await api('/api/admin/words')
+    const found =
+      words.find((w) => String(w.id) === target) ||
+      words.find((w) => String(w.word).toLowerCase() === target.toLowerCase())
+    if (!found) {
+      push('error', `找不到禁词：${target}`)
+      return
+    }
+    await api(`/api/admin/words/${found.id}`, { method: 'DELETE' })
+    push('success', `已删除禁词「${found.word}」（编号 #${found.id}）。`)
+  }
+
+  async function showPosts(keyword) {
+    const text = keyword.trim()
+    const row = await api(`/api/admin/posts${text ? `?keyword=${encodeURIComponent(text)}` : ''}`)
+    const posts = row.posts || []
+    if (!posts.length) {
+      push('muted', text ? `没有找到匹配「${keyword}」的帖子。` : '社区还没有帖子。')
+      return
+    }
+    const lines = posts.map(
+      (p) => `#${String(p.id).padEnd(4, ' ')} ${p.title}  —— @${p.username}  ${p.created_at || ''}`,
+    )
+    push('output', `社区帖子（${posts.length}）\n${lines.join('\n')}`)
+  }
+
+  async function deletePost(targetInput) {
+    const raw = targetInput.trim().replace(/^#/, '')
+    const id = Number(raw.split(/\s+/)[0])
+    if (!Number.isInteger(id) || id <= 0) {
+      push('error', '用法：delpost <帖子编号>（可先用 posts 查看编号）')
+      return
+    }
+    await api(`/api/admin/posts/${id}`, { method: 'DELETE' })
+    push('success', `已删除帖子 #${id}，相关评论和点赞也一并删除。`)
+  }
+
   async function run(rawInput) {
     const raw = String(rawInput ?? '').trim()
     if (!raw || busy) return
@@ -241,9 +366,12 @@ export default function AdminConsole({ user }) {
             `账号：${user?.username || ''}（#${user?.id ?? '-'}）`,
             `身份：${roleLabel(user)}`,
             `年级：${user?.grade || '未设置'}`,
+            `网站版本：v${SITE_VERSION}`,
             '后台验证：已通过登录密码验证（当前标签页 2 小时内有效）',
           ].join('\n'),
         )
+      } else if (cmd === 'version') {
+        push('output', `知理实验室 v${SITE_VERSION}\n${SITE_RELEASE_NAME}`)
       } else if (cmd === 'echo') {
         push('output', args || '（空）')
       } else if (cmd === 'date') {
@@ -270,6 +398,22 @@ export default function AdminConsole({ user }) {
         await handleBan(args, false)
       } else if (cmd === 'vice' || cmd === 'unvice') {
         await handleVice(args, cmd === 'vice')
+      } else if (cmd === 'siteban') {
+        await handleSiteBan(args)
+      } else if (cmd === 'siteunlock') {
+        await handleSiteUnlock()
+      } else if (cmd === 'sitestatus') {
+        await showSiteStatus()
+      } else if (cmd === 'words') {
+        await showWords(args)
+      } else if (cmd === 'addword') {
+        await addWord(args)
+      } else if (cmd === 'delword') {
+        await delWord(args)
+      } else if (cmd === 'posts') {
+        await showPosts(args)
+      } else if (cmd === 'delpost') {
+        await deletePost(args)
       } else {
         push('error', `未知指令：${rawCommand}。输入 help 查看常用指令。`)
       }
@@ -318,16 +462,11 @@ export default function AdminConsole({ user }) {
         <div className="admin-console-title">
           <span className="admin-console-dot" aria-hidden="true" />
           管理指令台
-          <span className="admin-console-sub">Admin Command Console</span>
+          <span className="admin-console-sub">Admin Command Console · v{SITE_VERSION}</span>
         </div>
         <div className="admin-console-quick">
-          {['help', 'users', 'online', 'stats'].map((cmd) => (
-            <button
-              key={cmd}
-              type="button"
-              onClick={() => run(cmd)}
-              disabled={busy}
-            >
+          {['help', 'users', 'online', 'stats', 'words', 'posts', 'version'].map((cmd) => (
+            <button key={cmd} type="button" onClick={() => run(cmd)} disabled={busy}>
               {cmd}
             </button>
           ))}
@@ -357,7 +496,7 @@ export default function AdminConsole({ user }) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder="输入指令，例如 help"
+          placeholder="输入指令，例如 help / siteban / addword / posts"
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
