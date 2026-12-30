@@ -143,7 +143,7 @@ const CN_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九
 function isLowerVolume(demo) {
   const id = String(demo?.id || '')
   const text = `${demo?.title || ''} ${demo?.tagline || ''}`
-  return /g6b/.test(id) || /下册/.test(text)
+  return /g\d+b/.test(id) || /下册/.test(text)
 }
 
 // 册次划分：六年级带 g6b 标记的课程归入下册；其余年级与学科按课程顺序前后分册，

@@ -301,7 +301,7 @@ export default function Layout() {
               教材中心
             </Link>
             <Link to="/chinese-words" className="nav-sheet-link" onClick={closeMenu}>
-              语文生字词
+              语文识字与生字词
             </Link>
             <Link to="/announcements" className="nav-sheet-link" onClick={closeMenu}>
               公告
@@ -471,7 +471,7 @@ export default function Layout() {
                     <span aria-hidden="true">📚</span> 教材中心
                   </Link>
                   <Link to="/chinese-words" className="more-item" role="menuitem">
-                    <span aria-hidden="true">✍️</span> 语文生字词
+                    <span aria-hidden="true">✍️</span> 语文识字与生字词
                   </Link>
                   <Link to="/announcements" className="more-item" role="menuitem">
                     <span aria-hidden="true">📣</span> 公告

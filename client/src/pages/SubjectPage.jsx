@@ -180,7 +180,7 @@ export default function SubjectPage() {
                 </h3>
                 <p>
                   先选一门课程，再练这门课程下面的题；也可以挑战整个学科的综合练习，或到试卷中心做单元卷、期中卷、期末卷与增强卷。
-                  {subject.id === 'chinese' && '还可以到语文生字词专项练习读音、字形与词义。'}
+                  {subject.id === 'chinese' && '还可以到语文识字与生字词：一至六年级按课文认字，六、七年级练重点词语。'}
                 </p>
               </div>
               <div className="subject-practice-actions">
@@ -196,7 +196,7 @@ export default function SubjectPage() {
                 </Link>
                 {subject.id === 'chinese' && (
                   <Link to="/chinese-words" className="btn ghost">
-                    生字词练习
+                    识字与生字词
                   </Link>
                 )}
                 <Link

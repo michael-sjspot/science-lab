@@ -36,6 +36,50 @@ import { GEOGRAPHY_PRIMARY_G6 } from './lessons-geography-g6.js'
 import { GEOGRAPHY_JUNIOR_G7 } from './lessons-geography-g7.js'
 import { HISTORY_PRIMARY_G6 } from './lessons-history-g6.js'
 import { HISTORY_JUNIOR_G7 } from './lessons-history-g7.js'
+import { CHINESE_PRIMARY_G1 } from './lessons-chinese-g1.js'
+import { CHINESE_PRIMARY_G2 } from './lessons-chinese-g2.js'
+import { CHINESE_PRIMARY_G3 } from './lessons-chinese-g3.js'
+import { CHINESE_PRIMARY_G4 } from './lessons-chinese-g4.js'
+import { CHINESE_PRIMARY_G5 } from './lessons-chinese-g5.js'
+import { CHINESE_JUNIOR_G8 } from './lessons-chinese-g8.js'
+import { CHINESE_JUNIOR_G9 } from './lessons-chinese-g9.js'
+import { ENGLISH_PRIMARY_G1 } from './lessons-english-g1.js'
+import { ENGLISH_PRIMARY_G2 } from './lessons-english-g2.js'
+import { ENGLISH_PRIMARY_G3 } from './lessons-english-g3.js'
+import { ENGLISH_PRIMARY_G4 } from './lessons-english-g4.js'
+import { ENGLISH_PRIMARY_G5 } from './lessons-english-g5.js'
+import { ENGLISH_JUNIOR_G8 } from './lessons-english-g8.js'
+import { ENGLISH_JUNIOR_G9 } from './lessons-english-g9.js'
+import { SCIENCE_PRIMARY_G1 } from './lessons-science-g1.js'
+import { SCIENCE_PRIMARY_G2 } from './lessons-science-g2.js'
+import { SCIENCE_PRIMARY_G3 } from './lessons-science-g3.js'
+import { SCIENCE_PRIMARY_G4 } from './lessons-science-g4.js'
+import { SCIENCE_PRIMARY_G5 } from './lessons-science-g5.js'
+import { MORALITY_PRIMARY_G1 } from './lessons-morality-g1.js'
+import { MORALITY_PRIMARY_G2 } from './lessons-morality-g2.js'
+import { MORALITY_PRIMARY_G3 } from './lessons-morality-g3.js'
+import { MORALITY_PRIMARY_G4 } from './lessons-morality-g4.js'
+import { MORALITY_PRIMARY_G5 } from './lessons-morality-g5.js'
+import { MORALITY_JUNIOR_G8 } from './lessons-morality-g8.js'
+import { MORALITY_JUNIOR_G9 } from './lessons-morality-g9.js'
+import { GEOGRAPHY_PRIMARY_G1 } from './lessons-geography-g1.js'
+import { GEOGRAPHY_PRIMARY_G2 } from './lessons-geography-g2.js'
+import { GEOGRAPHY_PRIMARY_G3 } from './lessons-geography-g3.js'
+import { GEOGRAPHY_PRIMARY_G4 } from './lessons-geography-g4.js'
+import { GEOGRAPHY_PRIMARY_G5 } from './lessons-geography-g5.js'
+import { GEOGRAPHY_JUNIOR_G8 } from './lessons-geography-g8.js'
+import { GEOGRAPHY_JUNIOR_G9 } from './lessons-geography-g9.js'
+import { HISTORY_PRIMARY_G1 } from './lessons-history-g1.js'
+import { HISTORY_PRIMARY_G2 } from './lessons-history-g2.js'
+import { HISTORY_PRIMARY_G3 } from './lessons-history-g3.js'
+import { HISTORY_PRIMARY_G4 } from './lessons-history-g4.js'
+import { HISTORY_PRIMARY_G5 } from './lessons-history-g5.js'
+import { HISTORY_JUNIOR_G8 } from './lessons-history-g8.js'
+import { HISTORY_JUNIOR_G9 } from './lessons-history-g9.js'
+import { PHYSICS_JUNIOR_G7 } from './lessons-physics-g7.js'
+import { CHEMISTRY_JUNIOR_G7 } from './lessons-chemistry-g7.js'
+import { CHEMISTRY_JUNIOR_G8 } from './lessons-chemistry-g8.js'
+import { BIOLOGY_JUNIOR_G9 } from './lessons-biology-g9.js'
 import { LESSON_GRADES, DEMO_GRADES } from './grades.js'
 import { MORE_LAB_QUESTIONS } from './labs-more.js'
 import { LAB_QUESTIONS_PHYSICS } from './labs-physics.js'
@@ -636,6 +680,50 @@ export const PRACTICE_SUBJECTS = [
 const asPhysics = (lessons) => lessons.map((lesson) => ({ ...lesson, subjectId: 'physics' }))
 
 const ALL_LESSONS = [
+  ...BIOLOGY_JUNIOR_G9,
+  ...CHEMISTRY_JUNIOR_G8,
+  ...CHEMISTRY_JUNIOR_G7,
+  ...PHYSICS_JUNIOR_G7,
+  ...HISTORY_JUNIOR_G9,
+  ...HISTORY_JUNIOR_G8,
+  ...HISTORY_PRIMARY_G5,
+  ...HISTORY_PRIMARY_G4,
+  ...HISTORY_PRIMARY_G3,
+  ...HISTORY_PRIMARY_G2,
+  ...HISTORY_PRIMARY_G1,
+  ...GEOGRAPHY_JUNIOR_G9,
+  ...GEOGRAPHY_JUNIOR_G8,
+  ...GEOGRAPHY_PRIMARY_G5,
+  ...GEOGRAPHY_PRIMARY_G4,
+  ...GEOGRAPHY_PRIMARY_G3,
+  ...GEOGRAPHY_PRIMARY_G2,
+  ...GEOGRAPHY_PRIMARY_G1,
+  ...MORALITY_JUNIOR_G9,
+  ...MORALITY_JUNIOR_G8,
+  ...MORALITY_PRIMARY_G5,
+  ...MORALITY_PRIMARY_G4,
+  ...MORALITY_PRIMARY_G3,
+  ...MORALITY_PRIMARY_G2,
+  ...MORALITY_PRIMARY_G1,
+  ...SCIENCE_PRIMARY_G5,
+  ...SCIENCE_PRIMARY_G4,
+  ...SCIENCE_PRIMARY_G3,
+  ...SCIENCE_PRIMARY_G2,
+  ...SCIENCE_PRIMARY_G1,
+  ...ENGLISH_JUNIOR_G9,
+  ...ENGLISH_JUNIOR_G8,
+  ...ENGLISH_PRIMARY_G5,
+  ...ENGLISH_PRIMARY_G4,
+  ...ENGLISH_PRIMARY_G3,
+  ...ENGLISH_PRIMARY_G2,
+  ...ENGLISH_PRIMARY_G1,
+  ...CHINESE_JUNIOR_G9,
+  ...CHINESE_JUNIOR_G8,
+  ...CHINESE_PRIMARY_G5,
+  ...CHINESE_PRIMARY_G4,
+  ...CHINESE_PRIMARY_G3,
+  ...CHINESE_PRIMARY_G2,
+  ...CHINESE_PRIMARY_G1,
   ...PHYSICS_LESSONS,
   ...PHYSICS_LESSONS_2,
   ...CHEMISTRY_LESSONS,

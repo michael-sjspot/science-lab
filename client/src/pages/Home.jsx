@@ -449,9 +449,9 @@ export default function Home() {
           <Link to="/chinese-words" className="feature-card feature-chinese-words">
             <span className="feature-icon">✍️</span>
             <div>
-              <h3>语文生字词</h3>
-              <p>按年级、册次和单元整理重点字词，带拼音、释义与易错提示，自动生成读音、字形和释义专项练习。</p>
-              <span className="feature-cta">开始练字词 →</span>
+              <h3>语文识字与生字词</h3>
+              <p>一至六年级识字卡按课文一一对应，带拼音、部首、笔画、结构和组词；六、七年级还能练重点词语，自动生成读音、字形和释义练习。</p>
+              <span className="feature-cta">去识字练词 →</span>
             </div>
           </Link>
           <Link to="/workshop" className="feature-card feature-workshop">

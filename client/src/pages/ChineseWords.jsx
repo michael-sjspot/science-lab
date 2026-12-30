@@ -11,6 +11,13 @@ import {
   buildWordQuiz,
   wordStats,
 } from '../data/chineseWords.js'
+import {
+  LITERACY_GRADE_ORDER,
+  literacyBooksForGrade,
+  collectLiteracy,
+  buildLiteracyQuiz,
+  literacyStats,
+} from '../data/chineseLiteracy.js'
 import { notifyNewBadges } from '../utils/badges.js'
 import { describeRewards, notifyEconomy } from '../utils/economy.js'
 
@@ -42,10 +49,15 @@ function speakText(text) {
 export default function ChineseWords() {
   const { user } = useAuth()
   const lockedGrade = user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : ''
-  const gradeFixed = lockedGrade && WORD_GRADE_ORDER.includes(lockedGrade)
-  const [grade, setGrade] = useState(() => (gradeFixed ? lockedGrade : '六年级'))
+  const [mode, setMode] = useState('literacy')
+  const modeGrades = mode === 'literacy' ? LITERACY_GRADE_ORDER : WORD_GRADE_ORDER
+  const gradeFixed = lockedGrade && modeGrades.includes(lockedGrade)
+  const [grade, setGrade] = useState(() =>
+    lockedGrade && LITERACY_GRADE_ORDER.includes(lockedGrade) ? lockedGrade : '一年级',
+  )
   const [bookId, setBookId] = useState('all')
   const [unitId, setUnitId] = useState('all')
+  const [lessonId, setLessonId] = useState('all')
   const [showAllWords, setShowAllWords] = useState(false)
 
   const [phase, setPhase] = useState('setup')
@@ -67,10 +79,12 @@ export default function ChineseWords() {
     if (gradeFixed && grade !== lockedGrade) setGrade(lockedGrade)
   }, [gradeFixed, lockedGrade, grade])
 
-  const books = useMemo(
-    () => (grade === '全部' ? CHINESE_WORD_BOOKS : wordBooksForGrade(grade)),
-    [grade],
-  )
+  const books = useMemo(() => {
+    if (mode === 'literacy') {
+      return literacyBooksForGrade(grade === '全部' ? '' : grade)
+    }
+    return grade === '全部' ? CHINESE_WORD_BOOKS : wordBooksForGrade(grade)
+  }, [mode, grade])
   const activeBook = books.find((book) => book.id === bookId) || null
 
   // 切换年级或册次后修正非法筛选。
@@ -78,22 +92,33 @@ export default function ChineseWords() {
     if (bookId !== 'all' && !books.some((book) => book.id === bookId)) {
       setBookId('all')
       setUnitId('all')
+      setLessonId('all')
     }
   }, [books, bookId])
 
   useEffect(() => {
-    if (unitId === 'all') return
+    if (unitId === 'all' || mode !== 'words') return
     const unitExists = books.some(
       (book) =>
         (bookId === 'all' || book.id === bookId) &&
         book.units.some((unit) => unit.id === unitId),
     )
     if (!unitExists) setUnitId('all')
-  }, [books, bookId, unitId])
+  }, [books, bookId, unitId, mode])
+
+  useEffect(() => {
+    if (lessonId === 'all' || mode !== 'literacy') return
+    const lessonExists = books.some(
+      (book) =>
+        (bookId === 'all' || book.id === bookId) &&
+        book.lessons.some((lesson) => lesson.lessonId === lessonId),
+    )
+    if (!lessonExists) setLessonId('all')
+  }, [books, bookId, lessonId, mode])
 
   useEffect(() => {
     setShowAllWords(false)
-  }, [grade, bookId, unitId])
+  }, [mode, grade, bookId, unitId, lessonId])
 
   const filter = useMemo(
     () => ({
@@ -103,15 +128,31 @@ export default function ChineseWords() {
     }),
     [grade, bookId, unitId],
   )
-  const words = useMemo(() => collectWords(filter), [filter])
+  const words = useMemo(() => {
+    if (mode === 'literacy') {
+      return collectLiteracy({ grade: filter.grade, bookId: filter.bookId, lessonId })
+    }
+    return collectWords(filter)
+  }, [mode, filter, lessonId])
   const unitGroups = useMemo(
     () =>
-      books
-        .filter((book) => bookId === 'all' || book.id === bookId)
-        .map((book) => ({ book, units: book.units })),
-    [books, bookId],
+      mode === 'words'
+        ? books
+            .filter((book) => bookId === 'all' || book.id === bookId)
+            .map((book) => ({ book, units: book.units }))
+        : [],
+    [mode, books, bookId],
   )
-  const stats = useMemo(() => wordStats(), [])
+  const lessonGroups = useMemo(
+    () =>
+      mode === 'literacy'
+        ? books
+            .filter((book) => bookId === 'all' || book.id === bookId)
+            .map((book) => ({ book, lessons: book.lessons }))
+        : [],
+    [mode, books, bookId],
+  )
+  const stats = useMemo(() => (mode === 'literacy' ? literacyStats() : wordStats()), [mode])
 
   // 答题计时。
   useEffect(() => {
@@ -158,8 +199,33 @@ export default function ChineseWords() {
       })
   }, [phase, finished, user, total, correctCount, quiz, answers])
 
+  function buildCurrentQuiz() {
+    if (mode === 'literacy') {
+      return buildLiteracyQuiz({ grade: filter.grade, bookId: filter.bookId, lessonId, count: QUIZ_SIZE })
+    }
+    return buildWordQuiz({ ...filter, count: QUIZ_SIZE })
+  }
+
+  function switchMode(nextMode) {
+    if (nextMode === mode) return
+    setMode(nextMode)
+    const nextGrades = nextMode === 'literacy' ? LITERACY_GRADE_ORDER : WORD_GRADE_ORDER
+    const nextGrade =
+      lockedGrade && nextGrades.includes(lockedGrade) ? lockedGrade : nextMode === 'literacy' ? '一年级' : '六年级'
+    setGrade(nextGrade)
+    setBookId('all')
+    setUnitId('all')
+    setLessonId('all')
+    setShowAllWords(false)
+    setPhase('setup')
+    setQuiz([])
+    setIndex(0)
+    setAnswers({})
+    setFinished(false)
+  }
+
   function startQuiz(list) {
-    const next = Array.isArray(list) ? list : buildWordQuiz({ ...filter, count: QUIZ_SIZE })
+    const next = Array.isArray(list) ? list : buildCurrentQuiz()
     if (!next.length) return
     setQuiz(next)
     setIndex(0)
@@ -210,7 +276,7 @@ export default function ChineseWords() {
           <span>/</span>
           <Link to="/practice">练习</Link>
           <span>/</span>
-          <span>语文生字词</span>
+          <span>语文识字与生字词</span>
         </nav>
 
         <section className="practice-result-hero">
@@ -228,10 +294,18 @@ export default function ChineseWords() {
           </div>
           <div className="practice-result-copy">
             <span className="eyebrow" style={{ color: '#2563eb' }}>
-              字词练习完成
+              {mode === 'literacy' ? '识字练习完成' : '字词练习完成'}
             </span>
             <h1>
-              {percent >= 80 ? '字词掌握得很扎实' : percent >= 60 ? '再读两遍就更稳了' : '把错词过一遍，收获最大'}
+              {percent >= 80
+                ? mode === 'literacy'
+                  ? '这些生字认得又快又准'
+                  : '字词掌握得很扎实'
+                : percent >= 60
+                  ? '再读两遍就更稳了'
+                  : mode === 'literacy'
+                    ? '把错字过一遍，收获最大'
+                    : '把错词过一遍，收获最大'}
             </h1>
             <p>
               共 {total} 题，答对 <strong>{correctCount}</strong> 题，答错 <strong>{total - correctCount}</strong> 题，用时{' '}
@@ -247,7 +321,7 @@ export default function ChineseWords() {
                 </button>
               )}
               <button className="btn ghost" onClick={backToSetup}>
-                换册次 / 单元
+                {mode === 'literacy' ? '换册次 / 课文' : '换册次 / 单元'}
               </button>
             </div>
             {!user && (
@@ -331,7 +405,7 @@ export default function ChineseWords() {
           <Link to="/practice">练习</Link>
           <span>/</span>
           <Link to="/chinese-words" onClick={(e) => { e.preventDefault(); backToSetup() }}>
-            语文生字词
+            语文识字与生字词
           </Link>
           <span>/</span>
           <span>{question.typeLabel}</span>
@@ -339,10 +413,11 @@ export default function ChineseWords() {
 
         <header className="practice-run-head">
           <div>
-            <span className="chip cw-chip">✍️ 语文生字词</span>
+            <span className="chip cw-chip">{mode === 'literacy' ? '🈶 识字练习' : '✍️ 语文生字词'}</span>
             <h1>{question.typeLabel}专项</h1>
             <p>
-              {grade === '全部' ? '六、七年级' : grade}重点字词 · 共 {total} 题，每题作答后立刻看解析。
+              {grade === '全部' ? (mode === 'literacy' ? '一至六年级' : '六、七年级') : grade}重点
+              {mode === 'literacy' ? '生字' : '字词'} · 共 {total} 题，每题作答后立刻看解析。
             </p>
           </div>
           <div className="practice-run-meta">
@@ -367,7 +442,7 @@ export default function ChineseWords() {
           </div>
           <h2>
             {question.stem}
-            {question.type === 'pinyin-to-word' || question.type === 'char-pinyin' ? (
+            {mode === 'words' && (question.type === 'pinyin-to-word' || question.type === 'char-pinyin') ? (
               <button
                 type="button"
                 className="cw-speak-btn"
@@ -387,12 +462,19 @@ export default function ChineseWords() {
                 else if (i === chosen) cls += ' wrong'
                 else cls += ' muted'
               }
+              let optionCls = 'cw-word-option'
+              if (question.type === 'pinyin-to-char') optionCls = 'cw-char-option'
+              else if (
+                ['word-to-pinyin', 'char-pinyin', 'char-to-pinyin', 'stroke-count', 'radical', 'structure'].includes(
+                  question.type,
+                )
+              ) {
+                optionCls = 'cw-pinyin-option'
+              }
               return (
                 <button key={option} type="button" className={cls} onClick={() => pick(i)} disabled={answered}>
                   <span className="option-letter">{LETTERS[i]}</span>
-                  <span className={question.type === 'word-to-pinyin' || question.type === 'char-pinyin' ? 'cw-pinyin-option' : 'cw-word-option'}>
-                    {option}
-                  </span>
+                  <span className={optionCls}>{option}</span>
                   {answered && i === question.answer && <span className="option-tag">正确答案</span>}
                   {answered && i === chosen && i !== question.answer && <span className="option-tag">你的选择</span>}
                 </button>
@@ -406,7 +488,9 @@ export default function ChineseWords() {
               <p>{question.explanation}</p>
               <div className="cw-word-card-inline">
                 <div className="cw-word-inline-head">
-                  <strong className="cw-word-inline">{question.word}</strong>
+                  <strong className={`cw-word-inline${mode === 'literacy' ? ' is-char' : ''}`}>
+                    {question.word}
+                  </strong>
                   <span className="cw-pinyin-inline">{question.pinyin}</span>
                   <button
                     type="button"
@@ -417,7 +501,11 @@ export default function ChineseWords() {
                   </button>
                 </div>
                 <p>{question.meaning}</p>
-                {question.tip && <p className="cw-tip-inline">易错提示：{question.tip}</p>}
+                {question.tip && (
+                  <p className="cw-tip-inline">
+                    {mode === 'literacy' ? '识字提示' : '易错提示'}：{question.tip}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -437,10 +525,14 @@ export default function ChineseWords() {
 
   const visibleWords = showAllWords ? words : words.slice(0, PREVIEW_LIMIT)
   const wordCount = words.length
-  const canGradeSwitch = !gradeFixed
+  const isLiteracy = mode === 'literacy'
+  const displayStats = isLiteracy
+    ? { books: stats.books, units: stats.lessons, words: stats.chars }
+    : stats
+  const itemUnit = isLiteracy ? '生字' : '词语'
   const gradeHint =
     lockedGrade && !gradeFixed
-      ? `你的年级是${lockedGrade}，目前字词库覆盖六、七年级，可以任选一册来练字词基础。`
+      ? `你的年级是${lockedGrade}，目前${isLiteracy ? '识字卡覆盖一至六年级' : '词语库覆盖六、七年级'}，可以任选一册来${isLiteracy ? '认字' : '练字词基础'}。`
       : ''
 
   return (
@@ -450,25 +542,25 @@ export default function ChineseWords() {
         <span>/</span>
         <Link to="/practice">练习</Link>
         <span>/</span>
-        <span>语文生字词</span>
+        <span>语文识字与生字词</span>
       </nav>
 
       <section className="cw-hero">
         <div className="cw-hero-copy">
           <span className="eyebrow">✍️ 语文专项练习</span>
-          <h1>语文生字词</h1>
+          <h1>语文识字与生字词</h1>
           <p>
-            按年级、册次和单元整理课文重点生字词，每个词都带拼音、释义和易错提示。练习会自动生成看拼音选词、词语读音、生字读音、词语释义、看释义选词五种题型，适合课前预习、课后巩固和听写前复习。
+            小学一至六年级的识字卡按语文课文一一对应：每个生字都有拼音、部首、笔画、结构、组词和识字提示，可以听标准读音、练习看拼音选字、选读音、数笔画、找部首、辨结构和组词选字。词语练习覆盖六、七年级重点字词，带拼音、释义和易错提示。
           </p>
           <div className="cw-hero-stats">
             <span>
-              <strong>{stats.books}</strong> 册
+              <strong>{displayStats.books}</strong> 册
             </span>
             <span>
-              <strong>{stats.units}</strong> 个单元
+              <strong>{displayStats.units}</strong> {isLiteracy ? '篇课文' : '个单元'}
             </span>
             <span>
-              <strong>{stats.words}</strong> 个重点字词
+              <strong>{displayStats.words}</strong> {isLiteracy ? '个生字' : '个重点字词'}
             </span>
           </div>
         </div>
@@ -480,6 +572,29 @@ export default function ChineseWords() {
           <span className="cw-art-seal">语文</span>
         </div>
       </section>
+
+      <div className="cw-mode-tabs" role="tablist" aria-label="练习类型">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'literacy'}
+          className={`cw-mode-tab${mode === 'literacy' ? ' active' : ''}`}
+          onClick={() => switchMode('literacy')}
+        >
+          🈶 识字学习
+          <small>一至六年级 · {literacyStats().chars} 个生字</small>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'words'}
+          className={`cw-mode-tab${mode === 'words' ? ' active' : ''}`}
+          onClick={() => switchMode('words')}
+        >
+          ✍️ 词语练习
+          <small>六、七年级 · {wordStats().words} 个词语</small>
+        </button>
+      </div>
 
       {gradeHint && <p className="cw-grade-hint">{gradeHint}</p>}
 
@@ -495,12 +610,13 @@ export default function ChineseWords() {
                   setGrade('全部')
                   setBookId('all')
                   setUnitId('all')
+                  setLessonId('all')
                 }}
               >
                 全部
               </button>
             )}
-            {WORD_GRADE_ORDER.map((item) => {
+            {modeGrades.map((item) => {
               const disabled = gradeFixed && lockedGrade !== item
               return (
                 <button
@@ -512,6 +628,7 @@ export default function ChineseWords() {
                     setGrade(item)
                     setBookId('all')
                     setUnitId('all')
+                    setLessonId('all')
                   }}
                 >
                   {item}
@@ -531,6 +648,7 @@ export default function ChineseWords() {
               onClick={() => {
                 setBookId('all')
                 setUnitId('all')
+                setLessonId('all')
               }}
             >
               全部册次
@@ -543,6 +661,7 @@ export default function ChineseWords() {
                 onClick={() => {
                   setBookId(book.id)
                   setUnitId('all')
+                  setLessonId('all')
                 }}
               >
                 {book.name}
@@ -551,47 +670,82 @@ export default function ChineseWords() {
           </div>
         </div>
 
-        <div className="cw-filter-row">
-          <span className="cw-filter-label">单元</span>
-          <div className="cw-filter-options cw-unit-options">
-            <button
-              type="button"
-              className={`cw-filter-chip${unitId === 'all' ? ' active' : ''}`}
-              onClick={() => setUnitId('all')}
-            >
-              全部单元
-            </button>
-            {unitGroups.map(({ book, units }) => (
-              <span key={book.id} className="cw-unit-group">
-                {bookId === 'all' && <em className="cw-unit-book">{book.short}</em>}
-                {units.map((unit) => (
-                  <button
-                    key={unit.id}
-                    type="button"
-                    className={`cw-filter-chip${unitId === unit.id ? ' active' : ''}`}
-                    onClick={() => {
-                      setUnitId(unit.id)
-                      if (bookId !== 'all' && bookId !== book.id) setBookId(book.id)
-                    }}
-                  >
-                    {unit.name.split(' · ')[0]}
-                    <small>{unit.words.length}</small>
-                  </button>
-                ))}
-              </span>
-            ))}
+        {isLiteracy ? (
+          <div className="cw-filter-row">
+            <span className="cw-filter-label">课文</span>
+            <div className="cw-filter-options cw-unit-options">
+              <button
+                type="button"
+                className={`cw-filter-chip${lessonId === 'all' ? ' active' : ''}`}
+                onClick={() => setLessonId('all')}
+              >
+                全部课文
+              </button>
+              {lessonGroups.map(({ book, lessons }) => (
+                <span key={book.id} className="cw-unit-group">
+                  {bookId === 'all' && <em className="cw-unit-book">{book.short}</em>}
+                  {lessons.map((lesson) => (
+                    <button
+                      key={lesson.lessonId}
+                      type="button"
+                      className={`cw-filter-chip${lessonId === lesson.lessonId ? ' active' : ''}`}
+                      onClick={() => {
+                        setLessonId(lesson.lessonId)
+                        if (bookId !== 'all' && bookId !== book.id) setBookId(book.id)
+                      }}
+                    >
+                      {lesson.title}
+                    </button>
+                  ))}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="cw-filter-row">
+            <span className="cw-filter-label">单元</span>
+            <div className="cw-filter-options cw-unit-options">
+              <button
+                type="button"
+                className={`cw-filter-chip${unitId === 'all' ? ' active' : ''}`}
+                onClick={() => setUnitId('all')}
+              >
+                全部单元
+              </button>
+              {unitGroups.map(({ book, units }) => (
+                <span key={book.id} className="cw-unit-group">
+                  {bookId === 'all' && <em className="cw-unit-book">{book.short}</em>}
+                  {units.map((unit) => (
+                    <button
+                      key={unit.id}
+                      type="button"
+                      className={`cw-filter-chip${unitId === unit.id ? ' active' : ''}`}
+                      onClick={() => {
+                        setUnitId(unit.id)
+                        if (bookId !== 'all' && bookId !== book.id) setBookId(book.id)
+                      }}
+                    >
+                      {unit.name.split(' · ')[0]}
+                      <small>{unit.words.length}</small>
+                    </button>
+                  ))}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="cw-start-row">
           <div>
-            <strong>当前筛选：{wordCount} 个词语</strong>
+            <strong>
+              当前筛选：{wordCount} 个{itemUnit}
+            </strong>
             <span>
               {wordCount >= 4
-                ? `可以随机生成 ${QUIZ_SIZE} 题一组生字词练习，做完立刻判分并保存成绩。`
+                ? `可以随机生成 ${QUIZ_SIZE} 题一组${isLiteracy ? '识字' : '生字词'}练习，做完立刻判分并保存成绩。`
                 : wordCount === 0
-                  ? '当前筛选没有词语，换一个册次或单元试试。'
-                  : '词语太少，暂时无法生成 4 个选项的题目，请换一个范围。'}
+                  ? `当前筛选没有${itemUnit}，换一个册次或${isLiteracy ? '课文' : '单元'}试试。`
+                  : `${itemUnit}太少，暂时无法生成 4 个选项的题目，请换一个范围。`}
             </span>
           </div>
           <div className="cw-start-actions">
@@ -601,7 +755,7 @@ export default function ChineseWords() {
               disabled={wordCount < 4}
               onClick={() => startQuiz()}
             >
-              ▶ 开始生字词练习（{QUIZ_SIZE} 题）
+              ▶ 开始{isLiteracy ? '识字' : '生字词'}练习（{QUIZ_SIZE} 题）
             </button>
           </div>
         </div>
@@ -609,49 +763,88 @@ export default function ChineseWords() {
 
       <section className="section cw-words-section">
         <div className="section-head">
-          <h2>当前范围词表</h2>
+          <h2>{isLiteracy ? '当前范围识字卡' : '当前范围词表'}</h2>
           <p>
-            {grade === '全部' ? '六、七年级' : grade}
+            {grade === '全部' ? (isLiteracy ? '一至六年级' : '六、七年级') : grade}
             {activeBook ? ` · ${activeBook.name}` : ''}
-            {unitId !== 'all'
-              ? ` · ${words[0]?.unitName || ''}`
-              : '的全部重点字词'}
+            {isLiteracy
+              ? lessonId !== 'all'
+                ? ` · ${words[0]?.lessonTitle || ''}`
+                : '的全部生字'
+              : unitId !== 'all'
+                ? ` · ${words[0]?.unitName || ''}`
+                : '的全部重点字词'}
             ，点击 🔊 可以听标准读音。
           </p>
         </div>
         {words.length === 0 ? (
-          <div className="empty-state">当前筛选下还没有字词，换一个册次或单元看看。</div>
+          <div className="empty-state">
+            当前筛选下还没有{itemUnit}，换一个册次或{isLiteracy ? '课文' : '单元'}看看。
+          </div>
         ) : (
           <>
-            <div className="cw-word-grid">
-              {visibleWords.map((item, i) => (
-                <article key={`${item.bookId}-${item.word}`} className="cw-word-card">
-                  <div className="cw-word-card-head">
-                    <div>
-                      <strong className="cw-word">{item.word}</strong>
-                      <span className="cw-pinyin">{item.pinyin}</span>
+            {isLiteracy ? (
+              <div className="cw-char-grid">
+                {visibleWords.map((item, i) => (
+                  <article key={`${item.lessonId}-${item.char}`} className="cw-char-card">
+                    <div className="cw-char-card-head">
+                      <div className="cw-char-big-box">
+                        <strong className="cw-char-big">{item.char}</strong>
+                        <span className="cw-pinyin">{item.pinyin}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="cw-speak-btn"
+                        onClick={() => speakText(`${item.char}，${item.pinyin}`)}
+                        aria-label={`朗读 ${item.char}`}
+                      >
+                        🔊
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="cw-speak-btn"
-                      onClick={() => speakText(`${item.word}，${item.pinyin}`)}
-                      aria-label={`朗读 ${item.word}`}
-                    >
-                      🔊
-                    </button>
-                  </div>
-                  <p className="cw-meaning">{item.meaning}</p>
-                  {item.tip && <p className="cw-tip">{item.tip}</p>}
-                  <span className="cw-source">
-                    {String(i + 1).padStart(2, '0')} · {item.bookName} · {item.unitName.split(' · ')[0]}
-                  </span>
-                </article>
-              ))}
-            </div>
+                    <div className="cw-char-meta">
+                      <span>部首 {item.radical}</span>
+                      <span>{item.strokes} 画</span>
+                      <span>{item.structure}</span>
+                    </div>
+                    <p className="cw-meaning">组词：{item.words.join('、')}</p>
+                    {item.tip && <p className="cw-tip">{item.tip}</p>}
+                    <span className="cw-source">
+                      {String(i + 1).padStart(2, '0')} · {item.bookName} · {item.lessonTitle}
+                    </span>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="cw-word-grid">
+                {visibleWords.map((item, i) => (
+                  <article key={`${item.bookId}-${item.word}`} className="cw-word-card">
+                    <div className="cw-word-card-head">
+                      <div>
+                        <strong className="cw-word">{item.word}</strong>
+                        <span className="cw-pinyin">{item.pinyin}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="cw-speak-btn"
+                        onClick={() => speakText(`${item.word}，${item.pinyin}`)}
+                        aria-label={`朗读 ${item.word}`}
+                      >
+                        🔊
+                      </button>
+                    </div>
+                    <p className="cw-meaning">{item.meaning}</p>
+                    {item.tip && <p className="cw-tip">{item.tip}</p>}
+                    <span className="cw-source">
+                      {String(i + 1).padStart(2, '0')} · {item.bookName} · {item.unitName.split(' · ')[0]}
+                    </span>
+                  </article>
+                ))}
+              </div>
+            )}
             {words.length > PREVIEW_LIMIT && (
               <div className="cw-more-row">
                 <button type="button" className="btn ghost small" onClick={() => setShowAllWords((v) => !v)}>
-                  {showAllWords ? '收起词表' : `展开全部 ${words.length} 个词语`}
+                  {showAllWords ? '收起列表' : `展开全部 ${words.length} 个${itemUnit}`}
                 </button>
               </div>
             )}

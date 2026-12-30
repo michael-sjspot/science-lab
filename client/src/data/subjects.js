@@ -33,6 +33,50 @@ import { GEOGRAPHY_PRIMARY_G6 } from './lessons-geography-g6.js'
 import { GEOGRAPHY_JUNIOR_G7 } from './lessons-geography-g7.js'
 import { HISTORY_PRIMARY_G6 } from './lessons-history-g6.js'
 import { HISTORY_JUNIOR_G7 } from './lessons-history-g7.js'
+import { CHINESE_PRIMARY_G1 } from './lessons-chinese-g1.js'
+import { CHINESE_PRIMARY_G2 } from './lessons-chinese-g2.js'
+import { CHINESE_PRIMARY_G3 } from './lessons-chinese-g3.js'
+import { CHINESE_PRIMARY_G4 } from './lessons-chinese-g4.js'
+import { CHINESE_PRIMARY_G5 } from './lessons-chinese-g5.js'
+import { CHINESE_JUNIOR_G8 } from './lessons-chinese-g8.js'
+import { CHINESE_JUNIOR_G9 } from './lessons-chinese-g9.js'
+import { ENGLISH_PRIMARY_G1 } from './lessons-english-g1.js'
+import { ENGLISH_PRIMARY_G2 } from './lessons-english-g2.js'
+import { ENGLISH_PRIMARY_G3 } from './lessons-english-g3.js'
+import { ENGLISH_PRIMARY_G4 } from './lessons-english-g4.js'
+import { ENGLISH_PRIMARY_G5 } from './lessons-english-g5.js'
+import { ENGLISH_JUNIOR_G8 } from './lessons-english-g8.js'
+import { ENGLISH_JUNIOR_G9 } from './lessons-english-g9.js'
+import { SCIENCE_PRIMARY_G1 } from './lessons-science-g1.js'
+import { SCIENCE_PRIMARY_G2 } from './lessons-science-g2.js'
+import { SCIENCE_PRIMARY_G3 } from './lessons-science-g3.js'
+import { SCIENCE_PRIMARY_G4 } from './lessons-science-g4.js'
+import { SCIENCE_PRIMARY_G5 } from './lessons-science-g5.js'
+import { MORALITY_PRIMARY_G1 } from './lessons-morality-g1.js'
+import { MORALITY_PRIMARY_G2 } from './lessons-morality-g2.js'
+import { MORALITY_PRIMARY_G3 } from './lessons-morality-g3.js'
+import { MORALITY_PRIMARY_G4 } from './lessons-morality-g4.js'
+import { MORALITY_PRIMARY_G5 } from './lessons-morality-g5.js'
+import { MORALITY_JUNIOR_G8 } from './lessons-morality-g8.js'
+import { MORALITY_JUNIOR_G9 } from './lessons-morality-g9.js'
+import { GEOGRAPHY_PRIMARY_G1 } from './lessons-geography-g1.js'
+import { GEOGRAPHY_PRIMARY_G2 } from './lessons-geography-g2.js'
+import { GEOGRAPHY_PRIMARY_G3 } from './lessons-geography-g3.js'
+import { GEOGRAPHY_PRIMARY_G4 } from './lessons-geography-g4.js'
+import { GEOGRAPHY_PRIMARY_G5 } from './lessons-geography-g5.js'
+import { GEOGRAPHY_JUNIOR_G8 } from './lessons-geography-g8.js'
+import { GEOGRAPHY_JUNIOR_G9 } from './lessons-geography-g9.js'
+import { HISTORY_PRIMARY_G1 } from './lessons-history-g1.js'
+import { HISTORY_PRIMARY_G2 } from './lessons-history-g2.js'
+import { HISTORY_PRIMARY_G3 } from './lessons-history-g3.js'
+import { HISTORY_PRIMARY_G4 } from './lessons-history-g4.js'
+import { HISTORY_PRIMARY_G5 } from './lessons-history-g5.js'
+import { HISTORY_JUNIOR_G8 } from './lessons-history-g8.js'
+import { HISTORY_JUNIOR_G9 } from './lessons-history-g9.js'
+import { PHYSICS_JUNIOR_G7 } from './lessons-physics-g7.js'
+import { CHEMISTRY_JUNIOR_G7 } from './lessons-chemistry-g7.js'
+import { CHEMISTRY_JUNIOR_G8 } from './lessons-chemistry-g8.js'
+import { BIOLOGY_JUNIOR_G9 } from './lessons-biology-g9.js'
 import { GRADE_ORDER, GRADE_STAGE, LESSON_GRADES, DEMO_GRADES } from './grades.js'
 
 // 光学已合并进物理：所有光学课程和演示统一使用 physics 学科。
@@ -82,6 +126,50 @@ export const OPTICS_DEMO_IDS = [
 ]
 
 const ALL_LESSONS = [
+  ...BIOLOGY_JUNIOR_G9,
+  ...CHEMISTRY_JUNIOR_G8,
+  ...CHEMISTRY_JUNIOR_G7,
+  ...PHYSICS_JUNIOR_G7,
+  ...HISTORY_JUNIOR_G9,
+  ...HISTORY_JUNIOR_G8,
+  ...HISTORY_PRIMARY_G5,
+  ...HISTORY_PRIMARY_G4,
+  ...HISTORY_PRIMARY_G3,
+  ...HISTORY_PRIMARY_G2,
+  ...HISTORY_PRIMARY_G1,
+  ...GEOGRAPHY_JUNIOR_G9,
+  ...GEOGRAPHY_JUNIOR_G8,
+  ...GEOGRAPHY_PRIMARY_G5,
+  ...GEOGRAPHY_PRIMARY_G4,
+  ...GEOGRAPHY_PRIMARY_G3,
+  ...GEOGRAPHY_PRIMARY_G2,
+  ...GEOGRAPHY_PRIMARY_G1,
+  ...MORALITY_JUNIOR_G9,
+  ...MORALITY_JUNIOR_G8,
+  ...MORALITY_PRIMARY_G5,
+  ...MORALITY_PRIMARY_G4,
+  ...MORALITY_PRIMARY_G3,
+  ...MORALITY_PRIMARY_G2,
+  ...MORALITY_PRIMARY_G1,
+  ...SCIENCE_PRIMARY_G5,
+  ...SCIENCE_PRIMARY_G4,
+  ...SCIENCE_PRIMARY_G3,
+  ...SCIENCE_PRIMARY_G2,
+  ...SCIENCE_PRIMARY_G1,
+  ...ENGLISH_JUNIOR_G9,
+  ...ENGLISH_JUNIOR_G8,
+  ...ENGLISH_PRIMARY_G5,
+  ...ENGLISH_PRIMARY_G4,
+  ...ENGLISH_PRIMARY_G3,
+  ...ENGLISH_PRIMARY_G2,
+  ...ENGLISH_PRIMARY_G1,
+  ...CHINESE_JUNIOR_G9,
+  ...CHINESE_JUNIOR_G8,
+  ...CHINESE_PRIMARY_G5,
+  ...CHINESE_PRIMARY_G4,
+  ...CHINESE_PRIMARY_G3,
+  ...CHINESE_PRIMARY_G2,
+  ...CHINESE_PRIMARY_G1,
   ...PHYSICS_LESSONS,
   ...PHYSICS_LESSONS_2,
   ...CHEMISTRY_LESSONS,
@@ -173,6 +261,7 @@ const RAW_SUBJECTS = [
       'gear',
       ...lessonIds(PHYSICS_LESSONS),
       ...lessonIds(PHYSICS_LESSONS_2),
+      ...lessonIds(PHYSICS_JUNIOR_G7),
       ...lessonIds(asPhysics(OPTICS_LESSONS)),
       ...lessonIds(asPhysics(OPTICS_LESSONS_2)),
       ...OPTICS_DEMO_IDS,
@@ -230,6 +319,8 @@ const RAW_SUBJECTS = [
       'esterification',
       ...lessonIds(CHEMISTRY_LESSONS),
       ...lessonIds(CHEMISTRY_LESSONS_2),
+      ...lessonIds(CHEMISTRY_JUNIOR_G7),
+      ...lessonIds(CHEMISTRY_JUNIOR_G8),
     ],
   },
   {
@@ -284,6 +375,7 @@ const RAW_SUBJECTS = [
       'germination',
       ...lessonIds(BIOLOGY_LESSONS),
       ...lessonIds(BIOLOGY_LESSONS_2),
+      ...lessonIds(BIOLOGY_JUNIOR_G9),
     ],
   },
   {
@@ -401,11 +493,18 @@ const RAW_SUBJECTS = [
     soft: '#fee2e2',
     stages: ['小学', '初中'],
     intro:
-      '从草原到月光曲，从古诗词到文言文，再到七年级的名著、散文与写作。跟着课文品味语言、学习写法，再把理解变成自己的表达。',
+      '从低年级的识字写字、朗读积累，到高年级与初中的课文品读、古诗词与文言文，再到名著阅读和写作表达。跟着课文识字学词、品味语言、学习写法，把理解变成自己的表达。',
     demos: [
+      ...lessonIds(CHINESE_PRIMARY_G1),
+      ...lessonIds(CHINESE_PRIMARY_G2),
+      ...lessonIds(CHINESE_PRIMARY_G3),
+      ...lessonIds(CHINESE_PRIMARY_G4),
+      ...lessonIds(CHINESE_PRIMARY_G5),
       ...lessonIds(CHINESE_PRIMARY_G6),
       ...lessonIds(CHINESE_PRIMARY_G6_2),
       ...lessonIds(CHINESE_JUNIOR_G7),
+      ...lessonIds(CHINESE_JUNIOR_G8),
+      ...lessonIds(CHINESE_JUNIOR_G9),
     ],
   },
   {
@@ -416,11 +515,18 @@ const RAW_SUBJECTS = [
     soft: '#cffafe',
     stages: ['小学', '初中'],
     intro:
-      '从六年级上下的日常情景到七年级的校园生活、家庭与兴趣，用真实情景学核心句型、词汇和表达。',
+      '从一二年级的字母、问候与生活单词，到小学各年级的日常情景对话，再到初中的语法与话题写作，用真实情景学核心词汇、句型和表达。',
     demos: [
+      ...lessonIds(ENGLISH_PRIMARY_G1),
+      ...lessonIds(ENGLISH_PRIMARY_G2),
+      ...lessonIds(ENGLISH_PRIMARY_G3),
+      ...lessonIds(ENGLISH_PRIMARY_G4),
+      ...lessonIds(ENGLISH_PRIMARY_G5),
       ...lessonIds(ENGLISH_PRIMARY_G6),
       ...lessonIds(ENGLISH_PRIMARY_G6_2),
       ...lessonIds(ENGLISH_JUNIOR_G7),
+      ...lessonIds(ENGLISH_JUNIOR_G8),
+      ...lessonIds(ENGLISH_JUNIOR_G9),
     ],
   },
   {
@@ -431,8 +537,8 @@ const RAW_SUBJECTS = [
     soft: '#dcfce7',
     stages: ['小学'],
     intro:
-      '用放大镜和显微镜看微小世界，用模型探索地球的运动，再研究工具、机械、能量与物质变化。',
-    demos: [...lessonIds(SCIENCE_PRIMARY_G6), ...lessonIds(SCIENCE_PRIMARY_G6_2)],
+      '从低年级观察身边的植物、动物、水和空气，到中高年级研究声音、光、电、地球与宇宙，用观察、实验和模型认识身边的科学。',
+    demos: [...lessonIds(SCIENCE_PRIMARY_G1), ...lessonIds(SCIENCE_PRIMARY_G2), ...lessonIds(SCIENCE_PRIMARY_G3), ...lessonIds(SCIENCE_PRIMARY_G4), ...lessonIds(SCIENCE_PRIMARY_G5), ...lessonIds(SCIENCE_PRIMARY_G6), ...lessonIds(SCIENCE_PRIMARY_G6_2)],
   },
   {
     id: 'morality',
@@ -444,6 +550,11 @@ const RAW_SUBJECTS = [
     intro:
       '从生活中的法律到宪法、公民的权利与义务，再到国家机构和未成年人保护，以及七年级的成长、友谊、集体与生命教育。',
     demos: [
+      ...lessonIds(MORALITY_PRIMARY_G1),
+      ...lessonIds(MORALITY_PRIMARY_G2),
+      ...lessonIds(MORALITY_PRIMARY_G3),
+      ...lessonIds(MORALITY_PRIMARY_G4),
+      ...lessonIds(MORALITY_PRIMARY_G5),
       ...lessonIds(MORALITY_PRIMARY_G6),
       ...lessonIds(MORALITY_PRIMARY_G6_2),
       ...lessonIds(MORALITY_JUNIOR_G7),
@@ -458,7 +569,7 @@ const RAW_SUBJECTS = [
     stages: ['小学', '初中'],
     intro:
       '从地球仪和地图出发，认识大洲大洋、气候与人口，再走进中国的疆域、地形、河流与区域发展。',
-    demos: [...lessonIds(GEOGRAPHY_PRIMARY_G6), ...lessonIds(GEOGRAPHY_JUNIOR_G7)],
+    demos: [...lessonIds(GEOGRAPHY_PRIMARY_G1), ...lessonIds(GEOGRAPHY_PRIMARY_G2), ...lessonIds(GEOGRAPHY_PRIMARY_G3), ...lessonIds(GEOGRAPHY_PRIMARY_G4), ...lessonIds(GEOGRAPHY_PRIMARY_G5), ...lessonIds(GEOGRAPHY_PRIMARY_G6), ...lessonIds(GEOGRAPHY_JUNIOR_G7)],
   },
   {
     id: 'history',
@@ -469,7 +580,7 @@ const RAW_SUBJECTS = [
     stages: ['小学', '初中'],
     intro:
       '从中华文明的起源到秦汉隋唐宋元明清，沿着时间线看制度、人物与事件，学会像历史学家一样思考。',
-    demos: [...lessonIds(HISTORY_PRIMARY_G6), ...lessonIds(HISTORY_JUNIOR_G7)],
+    demos: [...lessonIds(HISTORY_PRIMARY_G1), ...lessonIds(HISTORY_PRIMARY_G2), ...lessonIds(HISTORY_PRIMARY_G3), ...lessonIds(HISTORY_PRIMARY_G4), ...lessonIds(HISTORY_PRIMARY_G5), ...lessonIds(HISTORY_PRIMARY_G6), ...lessonIds(HISTORY_JUNIOR_G7)],
   },
 ]
 
