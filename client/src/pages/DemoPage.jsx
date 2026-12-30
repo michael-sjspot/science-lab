@@ -178,15 +178,15 @@ export default function DemoPage() {
             <div className="side-card twin-card">
               <h3>同一知识点的另一版本</h3>
               <p>
-                这篇内容还有一份{twin.kind === 'lesson' ? '图文课程' : '互动演示'}《{twin.title}》，{twin.kind === 'lesson'
-                  ? '可以对照阅读文字讲解与例题。'
+                这篇内容还有一份{twin.kind === 'lesson' ? '视频讲解' : '互动演示'}《{twin.title}》，{twin.kind === 'lesson'
+                  ? '可以看分幕动画、逐句字幕和语音朗读来理解知识点。'
                   : '可以拖动参数亲手试一试。'}
               </p>
               <Link
                 to={`/s/${subject.id}/${twin.id}${lockedGrade ? `?grade=${encodeURIComponent(lockedGrade)}` : ''}`}
                 className="btn ghost small block"
               >
-                {twin.kind === 'lesson' ? '去读图文课程' : '去玩互动演示'}
+                {twin.kind === 'lesson' ? '去看视频讲解' : '去玩互动演示'}
               </Link>
             </div>
           )}

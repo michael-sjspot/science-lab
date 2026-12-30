@@ -15,6 +15,7 @@ const Exams = lazy(() => import('./pages/Exams.jsx'))
 const ExamRun = lazy(() => import('./pages/ExamRun.jsx'))
 const Game = lazy(() => import('./pages/Game.jsx'))
 const Textbooks = lazy(() => import('./pages/Textbooks.jsx'))
+const ChineseWords = lazy(() => import('./pages/ChineseWords.jsx'))
 const Badges = lazy(() => import('./pages/Badges.jsx'))
 const Shop = lazy(() => import('./pages/Shop.jsx'))
 const Inventory = lazy(() => import('./pages/Inventory.jsx'))
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/s/:subjectId" element={<SubjectPage />} />
           <Route path="/s/:subjectId/:demoId" element={<DemoPage />} />
           <Route path="/textbooks" element={<Textbooks />} />
+          <Route path="/chinese-words" element={<ChineseWords />} />
           <Route path="/workshop" element={<Workshop />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/practice/:subjectId" element={<PracticeRun />} />

@@ -178,7 +178,10 @@ export default function SubjectPage() {
                 <h3>
                   {subject.name}题库 · {practiceCount} 道题
                 </h3>
-                <p>先选一门课程，再练这门课程下面的题；也可以挑战整个学科的综合练习，或到试卷中心做单元卷、期中卷、期末卷与增强卷。</p>
+                <p>
+                  先选一门课程，再练这门课程下面的题；也可以挑战整个学科的综合练习，或到试卷中心做单元卷、期中卷、期末卷与增强卷。
+                  {subject.id === 'chinese' && '还可以到语文生字词专项练习读音、字形与词义。'}
+                </p>
               </div>
               <div className="subject-practice-actions">
                 <Link
@@ -191,6 +194,11 @@ export default function SubjectPage() {
                 >
                   {activeGrade !== '全部' ? `${activeGrade}练习` : '综合练习'}
                 </Link>
+                {subject.id === 'chinese' && (
+                  <Link to="/chinese-words" className="btn ghost">
+                    生字词练习
+                  </Link>
+                )}
                 <Link
                   to={
                     activeGrade !== '全部'
@@ -213,7 +221,7 @@ export default function SubjectPage() {
                 <p>
                   {lockedGrade
                     ? `已按你的年级（${lockedGrade}）锁定，只显示${lockedGrade}的课程与实验。`
-                    : '按年级筛选；同一知识点的互动演示与图文课程合并在一行，可分别打开。点「知识点」展开查看详细解释。'}
+                    : '按年级筛选；同一知识点的互动演示与视频讲解合并在一行，可分别打开。视频讲解带动态画面、逐句字幕和语音朗读。点「知识点」展开查看详细解释。'}
                 </p>
               </div>
               <span className="course-table-count">{groups.length} 个知识主题</span>
@@ -443,7 +451,7 @@ function CourseRow({ group, index, expanded, onToggle, onKnowledge, subject, gra
         <td>
           <div className="course-types">
             {demo && <span className="course-type interactive">互动</span>}
-            {lesson && <span className="course-type lesson">图文</span>}
+            {lesson && <span className="course-type lesson">视频讲解</span>}
           </div>
         </td>
         <td>
@@ -478,7 +486,7 @@ function CourseRow({ group, index, expanded, onToggle, onKnowledge, subject, gra
             )}
             {lesson && (
               <Link to={`/s/${subject.id}/${lesson.id}${gradeSuffix}`} className="btn ghost small">
-                {demo ? '读图文' : '开始学习'}
+                {demo ? '看视频' : '看视频讲解'}
               </Link>
             )}
           </div>

@@ -119,7 +119,7 @@ export default function Textbooks() {
           <p>
             这里汇总了 {TEXTBOOK_VERSIONS.length} 个常见教材版本，覆盖
             {TEXTBOOK_SUBJECTS.length} 门学科、小学到高中全部 {GRADE_ORDER.length} 个年级。
-            每本教材都把对应年级与学科的课程按「册次 → 单元 → 课程」整理好，点开任意一课就能进入图文微课、互动演示和随堂练习。
+            每本教材都把对应年级与学科的课程按「册次 → 单元 → 课程」整理好，点开任意一课就能进入视频讲解、互动演示和随堂练习。
           </p>
           <div className="hero-actions">
             {groupedBooks[0]?.books[0] && (

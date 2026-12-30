@@ -125,7 +125,7 @@ export default function Home() {
             记得住的<span className="grad-text">知识</span>。
           </h1>
           <p className="hero-desc">
-            不用死记结论。从小学到高中，亲手把{SUBJECTS.map((s) => s.name).join('、')}里的知识试一试；每个知识主题都配有图文讲解、互动实验和带解析精选题。
+            不用死记结论。从小学到高中，亲手把{SUBJECTS.map((s) => s.name).join('、')}里的知识试一试；每个知识主题都配有视频讲解、互动实验和带解析精选题。
           </p>
           <div className="hero-actions">
             {lockedGrade ? (
@@ -444,6 +444,14 @@ export default function Home() {
               <h3>知识闯关</h3>
               <p>限时答题、连击加分、三条生命值，支持按你的年级出题，看看最高分能冲到多高。</p>
               <span className="feature-cta">开始闯关 →</span>
+            </div>
+          </Link>
+          <Link to="/chinese-words" className="feature-card feature-chinese-words">
+            <span className="feature-icon">✍️</span>
+            <div>
+              <h3>语文生字词</h3>
+              <p>按年级、册次和单元整理重点字词，带拼音、释义与易错提示，自动生成读音、字形和释义专项练习。</p>
+              <span className="feature-cta">开始练字词 →</span>
             </div>
           </Link>
           <Link to="/workshop" className="feature-card feature-workshop">
