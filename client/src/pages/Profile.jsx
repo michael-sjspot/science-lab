@@ -5,6 +5,9 @@ import { api } from '../api.js'
 import { formatTime, timeAgo } from '../utils/time.js'
 import LevelMeter from '../components/LevelMeter.jsx'
 import WalletChips from '../components/WalletChips.jsx'
+import NoAutofillInput from '../components/NoAutofillInput.jsx'
+import { AdminUnlockDialog } from '../components/AdminUnlockForm.jsx'
+import { getAdminSession } from '../adminSession.js'
 import { notifyEconomy } from '../utils/economy.js'
 import { GRADE_ORDER } from '../data/grades.js'
 
@@ -36,6 +39,7 @@ export default function Profile() {
   const [redeemCode, setRedeemCode] = useState('')
   const [redeemMsg, setRedeemMsg] = useState('')
   const [roleBusy, setRoleBusy] = useState(false)
+  const [pendingAdminAction, setPendingAdminAction] = useState(null)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -114,8 +118,15 @@ export default function Profile() {
     }
   }
 
+  const ensureAdminUnlocked = (action) => {
+    if (user && getAdminSession(user.id)) return true
+    setPendingAdminAction(action)
+    return false
+  }
+
   const setBanStatus = async (banned) => {
     if (!data?.user) return
+    if (!ensureAdminUnlocked({ kind: 'ban', banned })) return
     setBanBusy(true)
     setMsg('')
     try {
@@ -129,7 +140,11 @@ export default function Profile() {
       setMsg(banned ? `已封禁 ${data.user.username}。` : `已解除 ${data.user.username} 的封禁。`)
       await load()
     } catch (err) {
-      setMsg(err.message)
+      if (user && !getAdminSession(user.id)) {
+        setPendingAdminAction({ kind: 'ban', banned })
+      } else {
+        setMsg(err.message)
+      }
     } finally {
       setBanBusy(false)
     }
@@ -137,6 +152,7 @@ export default function Profile() {
 
   const toggleViceAdmin = async () => {
     if (!data?.user) return
+    if (!ensureAdminUnlocked({ kind: 'vice' })) return
     const target = data.user
     setRoleBusy(true)
     setMsg('')
@@ -149,7 +165,11 @@ export default function Profile() {
       setMsg(enabled ? `已任命 ${target.username} 为副站长。` : `已取消 ${target.username} 的副站长权限。`)
       await load()
     } catch (err) {
-      setMsg(err.message)
+      if (user && !getAdminSession(user.id)) {
+        setPendingAdminAction({ kind: 'vice' })
+      } else {
+        setMsg(err.message)
+      }
     } finally {
       setRoleBusy(false)
     }
@@ -376,39 +396,36 @@ export default function Profile() {
       )}
 
       {passwordOpen && data.is_self && (
-        <form className="panel profile-edit" onSubmit={changePassword}>
+        <form className="panel profile-edit" onSubmit={changePassword} autoComplete="off" data-lpignore="true">
           <h3>修改密码</h3>
           <label>
             当前密码
-            <input
-              type="password"
+            <NoAutofillInput
+              secret
               value={passwordForm.current}
               onChange={(e) => setPasswordForm({ ...passwordForm, current: e.target.value })}
               placeholder="请输入当前使用的密码"
-              autoComplete="current-password"
               required
             />
           </label>
           <label>
             新密码
-            <input
-              type="password"
+            <NoAutofillInput
+              secret
               value={passwordForm.next}
               onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })}
               placeholder="至少 6 位"
-              autoComplete="new-password"
               minLength={6}
               required
             />
           </label>
           <label>
             确认新密码
-            <input
-              type="password"
+            <NoAutofillInput
+              secret
               value={passwordForm.confirm}
               onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })}
               placeholder="再输入一次新密码"
-              autoComplete="new-password"
               minLength={6}
               required
             />
@@ -647,6 +664,21 @@ export default function Profile() {
       <p className="demo-footnote">
         主页只展示公开发布的帖子和统计数量；学习记录和保存的实验配置不会被别人看到。
       </p>
+
+      {pendingAdminAction && user && (
+        <AdminUnlockDialog
+          user={user}
+          title="请输入管理后台密码"
+          description={`对 ${profile.username} 执行管理操作前，需要再次输入当前账号的登录密码。验证在当前标签页 2 小时内有效。`}
+          onCancel={() => setPendingAdminAction(null)}
+          onUnlocked={() => {
+            const action = pendingAdminAction
+            setPendingAdminAction(null)
+            if (action?.kind === 'ban') setBanStatus(action.banned)
+            if (action?.kind === 'vice') toggleViceAdmin()
+          }}
+        />
+      )}
     </div>
   )
 }

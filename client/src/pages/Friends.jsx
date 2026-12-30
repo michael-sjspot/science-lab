@@ -6,7 +6,6 @@ import { api } from '../api.js'
 import { formatTime } from '../utils/time.js'
 import { notifyNewBadges } from '../utils/badges.js'
 import { notifyEconomy } from '../utils/economy.js'
-import FriendChat from '../components/FriendChat.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 function Avatar({ name, size = 'normal' }) {
@@ -25,8 +24,9 @@ export default function Friends() {
   const [searched, setSearched] = useState(false)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const [chatFriend, setChatFriend] = useState(null)
   const [unfriendTarget, setUnfriendTarget] = useState(null)
+
+  const openChat = (username) => navigate(`/chat/${encodeURIComponent(username)}`)
 
   const load = useCallback(() => {
     if (!user) {
@@ -254,9 +254,9 @@ export default function Friends() {
                   <button
                     type="button"
                     className="btn primary small"
-                    onClick={() => setChatFriend({ user_id: f.user_id, username: f.username })}
+                    onClick={() => openChat(f.username)}
                   >
-                    聊天
+                    私聊
                   </button>
                   <Link to={`/u/${encodeURIComponent(f.username)}`} className="btn ghost small">
                     主页
@@ -309,9 +309,9 @@ export default function Friends() {
                     <button
                       type="button"
                       className="btn primary small"
-                      onClick={() => setChatFriend({ user_id: u.id, username: u.username })}
+                      onClick={() => openChat(u.username)}
                     >
-                      聊天
+                      私聊
                     </button>
                   )}
                   {status === 'outgoing' && <span className="relation-tag">申请已发送</span>}
@@ -475,14 +475,6 @@ export default function Friends() {
       <p className="demo-footnote">
         好友只能看到你公开发布的帖子；学习记录和实验配置不会自动共享。
       </p>
-
-      {chatFriend && (
-        <FriendChat
-          friend={chatFriend}
-          online={online}
-          onClose={() => setChatFriend(null)}
-        />
-      )}
 
       <ConfirmDialog
         open={!!unfriendTarget}

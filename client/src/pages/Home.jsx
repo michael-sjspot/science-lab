@@ -410,8 +410,8 @@ export default function Home() {
             <span className="feature-icon">🟢</span>
             <div>
               <h3>好友联机</h3>
-              <p>在线状态实时刷新，好友之间可以打开聊天窗口直接对话，消息会即时送达。</p>
-              <span className="feature-cta">去找好友聊天 →</span>
+              <p>在线状态实时刷新，好友之间可以进入独立私聊页面直接对话，消息会即时送达。</p>
+              <span className="feature-cta">去找好友私聊 →</span>
             </div>
           </Link>
           <Link to="/practice" className="feature-card feature-practice">

@@ -42,22 +42,38 @@ export function createAuth(secret) {
     ['sign', 'verify'],
   )
 
-  async function signToken(user) {
+  async function signClaims(claims, ttlSeconds) {
     const now = Math.floor(Date.now() / 1000)
     const header = toBase64Url(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })))
     const payload = toBase64Url(
       encoder.encode(
         JSON.stringify({
-          id: user.id,
-          username: user.username,
+          ...claims,
           iat: now,
-          exp: now + TOKEN_TTL_SECONDS,
+          exp: now + ttlSeconds,
         }),
       ),
     )
     const data = `${header}.${payload}`
     const signature = await crypto.subtle.sign('HMAC', await keyPromise, encoder.encode(data))
     return `${data}.${toBase64Url(new Uint8Array(signature))}`
+  }
+
+  async function signToken(user) {
+    return signClaims({ id: user.id, username: user.username }, TOKEN_TTL_SECONDS)
+  }
+
+  // 管理后台二次验证令牌：使用当前账号登录密码换取，有效期 2 小时。
+  async function signAdminToken(user) {
+    return signClaims(
+      { id: user.id, username: user.username, adminUnlock: true },
+      2 * 60 * 60,
+    )
+  }
+
+  async function verifyAdminToken(token, userId) {
+    const claims = await verifyToken(token)
+    return !!(claims && claims.adminUnlock === true && claims.id === userId)
   }
 
   async function verifyToken(token) {
@@ -130,5 +146,13 @@ export function createAuth(secret) {
     return verifyToken(bearerToken(request))
   }
 
-  return { signToken, verifyToken, hashPassword, verifyPassword, userFromRequest }
+  return {
+    signToken,
+    signAdminToken,
+    verifyAdminToken,
+    verifyToken,
+    hashPassword,
+    verifyPassword,
+    userFromRequest,
+  }
 }

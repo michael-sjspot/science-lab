@@ -185,6 +185,13 @@ async function requireManager(ctx) {
 async function requireAdmin(ctx) {
   const me = await ctx.db.get(`${USER_PUBLIC} WHERE id = ?`, ctx.user.id)
   if (!isManager(me)) return { error: fail('只有站长、副站长或开发者可以执行这个操作', 403) }
+  const adminToken = ctx.request.headers.get('x-admin-token') || ''
+  const unlocked = await ctx.auth.verifyAdminToken(adminToken, ctx.user.id)
+  if (!unlocked) {
+    return {
+      error: json({ error: '后台已锁定，请输入登录密码后重试', adminLocked: true }, 401),
+    }
+  }
   return { me }
 }
 
@@ -1368,6 +1375,32 @@ async function isOnline(db, id) {
   return !!row
 }
 
+// 进入后台前用当前账号的登录密码换取短期后台令牌。
+route('POST', '/api/admin/unlock', async (ctx) => {
+  const me = await ctx.db.get(`${USER_PUBLIC} WHERE id = ?`, ctx.user.id)
+  if (!me) return fail('用户不存在', 404)
+  if (!isManager(me)) return fail('只有站长、副站长或开发者可以进入管理后台', 403)
+
+  const password = String(ctx.body?.password || '')
+  if (!password) return fail('请输入登录密码')
+
+  let ok = false
+  if (me.is_developer) {
+    ok = password.trim() === beijingDate()
+  } else {
+    const stored = await ctx.db.get('SELECT password_hash FROM users WHERE id = ?', me.id)
+    ok = (await ctx.auth.verifyPassword(password, stored?.password_hash)).ok
+  }
+  if (!ok) return fail('登录密码不正确', 401)
+
+  const adminToken = await ctx.auth.signAdminToken(me)
+  return json({
+    adminToken,
+    expiresIn: 7200,
+    expiresAt: Date.now() + 7200 * 1000,
+  })
+})
+
 route('GET', '/api/admin/users', async (ctx) => {
   const guard = await requireAdmin(ctx)
   if (guard.error) return guard.error
@@ -1419,7 +1452,7 @@ route('PATCH', '/api/admin/users/:id/vice-admin', async (ctx) => {
 })
 
 route('PATCH', '/api/admin/users/:id/ban', async (ctx) => {
-  const guard = await requireManager(ctx)
+  const guard = await requireAdmin(ctx)
   if (guard.error) return guard.error
 
   const id = Number(ctx.params.id)

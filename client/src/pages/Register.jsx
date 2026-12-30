@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import AuthShell from '../components/AuthShell.jsx'
+import NoAutofillInput from '../components/NoAutofillInput.jsx'
 import { GRADE_ORDER } from '../data/grades.js'
 
 export default function Register() {
@@ -39,14 +40,13 @@ export default function Register() {
         </>
       }
     >
-      <form className="auth-form" onSubmit={onSubmit}>
+      <form className="auth-form" onSubmit={onSubmit} autoComplete="off" data-lpignore="true">
         <label>
           用户名
-          <input
+          <NoAutofillInput
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
             placeholder="2-20 个字符"
-            autoComplete="username"
             minLength={2}
             maxLength={20}
             required
@@ -54,12 +54,11 @@ export default function Register() {
         </label>
         <label>
           邮箱（选填）
-          <input
+          <NoAutofillInput
             type="email"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="没有邮箱可以留空"
-            autoComplete="email"
             maxLength={120}
           />
         </label>
@@ -80,29 +79,27 @@ export default function Register() {
         </label>
         <label>
           密码
-          <input
-            type="password"
+          <NoAutofillInput
+            secret
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="至少 6 位"
-            autoComplete="new-password"
             minLength={6}
             required
           />
         </label>
         <label>
           确认密码
-          <input
-            type="password"
+          <NoAutofillInput
+            secret
             value={form.confirm}
             onChange={(e) => setForm({ ...form, confirm: e.target.value })}
             placeholder="再输入一次"
-            autoComplete="new-password"
             required
           />
         </label>
         {error && <p className="form-error">{error}</p>}
-        <button className="btn primary block" disabled={busy}>
+        <button type="submit" className="btn primary block" disabled={busy}>
           {busy ? '注册中…' : '注册并登录'}
         </button>
       </form>

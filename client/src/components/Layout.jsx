@@ -153,14 +153,22 @@ export default function Layout() {
   }, [notification, refreshPending, refreshUnread])
 
   useEffect(() => {
-    if (!chatEvent) return
-    setToast(`${chatEvent.from} 发来消息：${chatEvent.body}`)
+    if (!chatEvent) return undefined
     refreshChatUnread()
+    let viewing = false
+    try {
+      viewing = decodeURIComponent(location.pathname) === `/chat/${chatEvent.from}`
+    } catch {
+      viewing = location.pathname === `/chat/${encodeURIComponent(chatEvent.from)}`
+    }
+    if (viewing) return undefined
+    setToast(`${chatEvent.from} 发来消息：${chatEvent.body}`)
     const timer = setTimeout(() => setToast(''), 4500)
     return () => clearTimeout(timer)
-  }, [chatEvent, refreshChatUnread])
+  }, [chatEvent, refreshChatUnread, location.pathname])
 
   const onlineCount = user ? online.filter((u) => u.id !== user.id).length : 0
+  const isChatRoute = location.pathname.startsWith('/chat/')
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -228,7 +236,7 @@ export default function Layout() {
   }, [])
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${isChatRoute ? ' chat-route' : ''}`}>
       <header className={`site-header${menuOpen ? ' menu-open' : ''}`}>
         <Link to="/" className="brand" onClick={closeMenu}>
           <span className="brand-mark">知理</span>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import AuthShell from '../components/AuthShell.jsx'
+import NoAutofillInput from '../components/NoAutofillInput.jsx'
 
 export default function Login() {
   const { login } = useAuth()
@@ -34,30 +35,28 @@ export default function Login() {
         </>
       }
     >
-      <form className="auth-form" onSubmit={onSubmit}>
+      <form className="auth-form" onSubmit={onSubmit} autoComplete="off" data-lpignore="true">
         <label>
           用户名
-          <input
+          <NoAutofillInput
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
             placeholder="请输入用户名"
-            autoComplete="username"
             required
           />
         </label>
         <label>
           密码
-          <input
-            type="password"
+          <NoAutofillInput
+            secret
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="请输入密码"
-            autoComplete="current-password"
             required
           />
         </label>
         {error && <p className="form-error">{error}</p>}
-        <button className="btn primary block" disabled={busy}>
+        <button type="submit" className="btn primary block" disabled={busy}>
           {busy ? '登录中…' : '登录'}
         </button>
       </form>

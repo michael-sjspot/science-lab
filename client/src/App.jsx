@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
+import AdminGate from './components/AdminGate.jsx'
 import Home from './pages/Home.jsx'
 
 const SubjectPage = lazy(() => import('./pages/SubjectPage.jsx'))
@@ -15,6 +16,7 @@ const Community = lazy(() => import('./pages/Community.jsx'))
 const PostDetail = lazy(() => import('./pages/PostDetail.jsx'))
 const Announcements = lazy(() => import('./pages/Announcements.jsx'))
 const Friends = lazy(() => import('./pages/Friends.jsx'))
+const Chat = lazy(() => import('./pages/Chat.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
 const AdminHome = lazy(() => import('./pages/AdminHome.jsx'))
 const AdminHelp = lazy(() => import('./pages/AdminHelp.jsx'))
@@ -55,14 +57,15 @@ export default function App() {
           <Route path="/community/:id" element={<PostDetail />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/friends" element={<Friends />} />
+          <Route path="/chat/:username" element={<Chat />} />
           <Route path="/u/:username" element={<Profile />} />
           <Route path="/mail" element={<Mailbox />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="/admin" element={<AdminHome />} />
-          <Route path="/admin/help" element={<AdminHelp />} />
-          <Route path="/admin/users" element={<AdminUsers />} />
-          <Route path="/admin/rewards" element={<AdminRewards />} />
-          <Route path="/admin/badges" element={<AdminBadges />} />
+          <Route path="/admin" element={<AdminGate><AdminHome /></AdminGate>} />
+          <Route path="/admin/help" element={<AdminGate><AdminHelp /></AdminGate>} />
+          <Route path="/admin/users" element={<AdminGate><AdminUsers /></AdminGate>} />
+          <Route path="/admin/rewards" element={<AdminGate><AdminRewards /></AdminGate>} />
+          <Route path="/admin/badges" element={<AdminGate><AdminBadges /></AdminGate>} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="*" element={<NotFound />} />

@@ -1,3 +1,5 @@
+import { clearAdminSession, getAdminToken } from './adminSession.js'
+
 const TOKEN_KEY = 'science-lab-token'
 
 export function getToken() {
@@ -16,6 +18,10 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
     const token = getToken()
     if (token) headers.Authorization = `Bearer ${token}`
   }
+  if (path.startsWith('/api/admin/') && path !== '/api/admin/unlock') {
+    const adminToken = getAdminToken()
+    if (adminToken) headers['X-Admin-Token'] = adminToken
+  }
 
   const res = await fetch(path, {
     method,
@@ -25,6 +31,10 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
 
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
+    if (data.adminLocked) {
+      clearAdminSession()
+      window.dispatchEvent(new Event('admin-locked'))
+    }
     if (data.banned) {
       window.dispatchEvent(new CustomEvent('auth-banned', { detail: data.error || '' }))
     }

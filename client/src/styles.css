@@ -2972,7 +2972,13 @@ input[type='range']::-moz-range-thumb {
 .equipment-palette {
   gap: 14px;
   position: sticky;
-  top: 86px;
+  top: 82px;
+  align-self: start;
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  z-index: 6;
 }
 
 .palette-head {
@@ -3602,10 +3608,24 @@ input[type='range']::-moz-range-thumb {
 }
 
 @media (max-width: 980px) {
-  .free-workbench,
+  /* 单列下改用纵向 flex 布局，器材栏的 sticky 才会相对整块实验台生效。
+     如果用单列 grid，sticky 会被限制在自己所在的那一行里，滚动后仍会离开视口。 */
+  .free-workbench {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
   .mail-layout,
   .contact-layout {
     grid-template-columns: 1fr;
+  }
+
+  .workbench-main,
+  .workbench-side {
+    width: 100%;
+    min-width: 0;
   }
 
   .workbench-side {
@@ -3613,11 +3633,21 @@ input[type='range']::-moz-range-thumb {
   }
 
   .equipment-palette {
-    position: static;
+    top: 72px;
+    align-self: stretch;
+    width: 100%;
+    max-height: min(38vh, 300px);
+    z-index: 12;
   }
 
   .equipment-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .equipment-palette {
+    top: 62px;
   }
 }
 
@@ -6386,43 +6416,6 @@ input[type='range']::-moz-range-thumb {
   background: #db2777 !important;
 }
 
-.chat-drawer {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 70;
-  width: min(380px, calc(100vw - 24px));
-  height: min(540px, calc(100vh - 40px));
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.26);
-  overflow: hidden;
-  animation: chat-in 0.22s ease;
-}
-
-@keyframes chat-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.chat-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 14px;
-  border-bottom: 1px solid var(--border);
-  background: linear-gradient(120deg, #ecfdf5, #fff);
-}
-
 .chat-avatar {
   position: relative;
   width: 38px;
@@ -6447,26 +6440,6 @@ input[type='range']::-moz-range-thumb {
 .chat-head-info span {
   color: var(--muted);
   font-size: 11.5px;
-}
-
-.chat-close {
-  margin-left: auto;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: #f1f5f9;
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.chat-close:hover {
-  background: #e2e8f0;
-  color: var(--text);
 }
 
 .chat-messages {
@@ -6575,12 +6548,6 @@ input[type='range']::-moz-range-thumb {
     height: 260px;
   }
 
-  .chat-drawer {
-    right: 8px;
-    bottom: 8px;
-    width: calc(100vw - 16px);
-    height: min(520px, calc(100vh - 16px));
-  }
 }
 
 @media (max-width: 560px) {
@@ -6973,7 +6940,11 @@ html[data-pointer='coarse'] .exp-del {
   }
 
   .equipment-palette {
-    order: 0;
+    order: -2;
+    top: 62px;
+    max-height: min(32vh, 240px);
+    box-shadow: 0 14px 30px -20px rgba(15, 23, 42, 0.4);
+    z-index: 20;
   }
 
   .workbench-side {
@@ -7870,5 +7841,382 @@ a.admin-home-card:hover {
   .confirm-actions .btn {
     flex: 1;
     justify-content: center;
+  }
+}
+
+/* ---------- 独立私聊页面 ---------- */
+
+.app-shell.chat-route {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.chat-route .site-header {
+  flex: none;
+}
+
+.chat-route .site-main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-route .site-footer {
+  display: none;
+}
+
+/* 未登录、加载中或出错时显示的是普通提示页，允许在固定高度的布局内滚动。 */
+.chat-route .site-main > .page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.chat-page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+}
+
+.chat-page-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: none;
+  padding: 12px clamp(14px, 3vw, 36px);
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+
+.chat-back {
+  flex: none;
+}
+
+.chat-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  color: inherit;
+}
+
+.chat-person:hover strong {
+  color: var(--primary);
+}
+
+.chat-person .chat-head-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chat-person .chat-head-info strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-person .chat-head-info span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.chat-page-tag {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chat-page-messages {
+  flex: 1;
+  min-height: 0;
+  padding: 22px clamp(16px, 4vw, 48px);
+  gap: 10px;
+}
+
+.chat-page-messages .chat-bubble {
+  max-width: min(72%, 760px);
+}
+
+.chat-page-messages .chat-bubble p {
+  font-size: 14px;
+}
+
+.chat-page-messages .chat-bubble span {
+  font-size: 11px;
+}
+
+.chat-page-form {
+  flex: none;
+  padding: 12px clamp(16px, 4vw, 48px);
+  gap: 10px;
+}
+
+.chat-page-form input {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+@media (max-width: 680px) {
+  .chat-page-head {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .chat-page-head .chat-back {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .chat-page-messages {
+    padding: 14px 12px;
+  }
+
+  .chat-page-messages .chat-bubble {
+    max-width: 86%;
+  }
+
+  .chat-page-form {
+    padding: 10px 12px;
+  }
+
+  .chat-page-form input {
+    padding: 11px 12px;
+    font-size: 16px;
+  }
+}
+
+/* ---------- 后台密码验证与指令台 ---------- */
+
+.secret-masked {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+
+.admin-gate-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.admin-unlock-dialog .auth-form {
+  margin-top: 14px;
+}
+
+.admin-unlock-dialog .confirm-actions {
+  margin-top: 10px;
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.admin-console {
+  margin: 22px 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b1220;
+  border: 1px solid #1e293b;
+  box-shadow: 0 24px 50px -30px rgba(15, 23, 42, 0.8);
+  color: #e2e8f0;
+}
+
+.admin-console-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: linear-gradient(120deg, #111827, #0f172a);
+  border-bottom: 1px solid #1e293b;
+}
+
+.admin-console-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #a7f3d0;
+  letter-spacing: 0.02em;
+}
+
+.admin-console-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16);
+}
+
+.admin-console-sub {
+  color: #64748b;
+  font-weight: 500;
+  font-size: 11px;
+}
+
+.admin-console-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-console-quick button {
+  padding: 4px 10px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.6);
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.admin-console-quick button:hover:not(:disabled) {
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+
+.admin-console-quick button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-console-output {
+  height: min(360px, 46vh);
+  min-height: 220px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Microsoft YaHei', monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.admin-console-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-console-line.system {
+  color: #a7f3d0;
+}
+
+.admin-console-line.input {
+  color: #fff;
+  font-weight: 700;
+}
+
+.admin-console-line.output {
+  color: #cbd5e1;
+}
+
+.admin-console-line.help {
+  color: #bfdbfe;
+}
+
+.admin-console-line.success {
+  color: #86efac;
+}
+
+.admin-console-line.error {
+  color: #fca5a5;
+}
+
+.admin-console-line.muted {
+  color: #94a3b8;
+}
+
+.admin-console-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid #1e293b;
+  background: #0f172a;
+}
+
+.admin-console-prompt {
+  flex: none;
+  color: #34d399;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 800;
+}
+
+.admin-console-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #020617;
+  color: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Microsoft YaHei', monospace;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.admin-console-input:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+}
+
+.admin-console-input::placeholder {
+  color: #64748b;
+}
+
+.admin-console .btn.primary.small {
+  background: #10b981;
+  color: #042f2e;
+  box-shadow: none;
+}
+
+@media (max-width: 680px) {
+  .admin-console-output {
+    height: min(320px, 45vh);
+    min-height: 190px;
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .admin-console-form {
+    padding: 10px;
+  }
+
+  .admin-console-input {
+    font-size: 16px;
   }
 }

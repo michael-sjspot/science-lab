@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { clearAdminSession } from '../adminSession.js'
+import AdminConsole from '../components/AdminConsole.jsx'
 
 const CARDS = [
   {
@@ -83,6 +85,11 @@ export default function AdminHome() {
     )
   }
 
+  const lockAdmin = () => {
+    clearAdminSession()
+    window.dispatchEvent(new Event('admin-locked'))
+  }
+
   return (
     <div className="page admin-page">
       <section className="page-head">
@@ -91,17 +98,23 @@ export default function AdminHome() {
           <h1>欢迎回来，{user.username}</h1>
           <p>
             当前身份：<strong>{roleLabel(user)}</strong>。副站长拥有站长全部管理权限；站长与副站长不能互相封禁，开发者调试账号也不能被封禁。
+            在下方指令台输入 <code>help</code> 可以查看常用指令。
           </p>
         </div>
         <div className="page-head-actions">
           <Link to="/admin/help" className="btn ghost small">
             查看帮助文档
           </Link>
+          <button type="button" className="btn ghost small" onClick={lockAdmin}>
+            锁定后台
+          </button>
           <Link to="/" className="btn ghost small">
             返回首页
           </Link>
         </div>
       </section>
+
+      <AdminConsole user={user} />
 
       <section className="admin-summary">
         <div className="admin-summary-item">

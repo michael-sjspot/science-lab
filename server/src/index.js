@@ -25,7 +25,7 @@ import {
   saveRewardsConfig,
   REWARD_KINDS,
 } from './economy.js'
-import { signToken, authRequired, authOptional, verifyToken } from './auth.js'
+import { signToken, signAdminToken, authRequired, authOptional, verifyToken, verifyAdminToken } from './auth.js'
 
 const app = express()
 const PORT = Number(process.env.PORT || 3001)
@@ -103,7 +103,7 @@ app.use(
       return callback(null, false)
     },
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Admin-Token'],
     maxAge: 86400,
   }),
 )
@@ -1392,9 +1392,16 @@ app.get('/api/users/:username', authOptional, (req, res) => {
   })
 })
 
+function adminUnlocked(req) {
+  return verifyAdminToken(String(req.headers['x-admin-token'] || ''), req.user.id)
+}
+
 function adminRequired(req, res, next) {
   const me = findUserById.get(req.user.id)
   if (!isManager(me)) return res.status(403).json({ error: '只有站长、副站长或开发者可以执行这个操作' })
+  if (!adminUnlocked(req)) {
+    return res.status(401).json({ error: '后台已锁定，请输入登录密码后重试', adminLocked: true })
+  }
   next()
 }
 
@@ -1405,6 +1412,31 @@ function managerRequired(req, res, next) {
   }
   next()
 }
+
+// 进入后台前用当前账号的登录密码换取短期后台令牌。
+app.post('/api/admin/unlock', authRequired, (req, res) => {
+  const me = findUserById.get(req.user.id)
+  if (!isManager(me)) {
+    return res.status(403).json({ error: '只有站长、副站长或开发者可以进入管理后台' })
+  }
+  const password = String(req.body?.password || '')
+  if (!password) return res.status(400).json({ error: '请输入登录密码' })
+
+  let ok = false
+  if (me.is_developer) {
+    ok = password.trim() === beijingDate()
+  } else {
+    const stored = findUserByName.get(me.username)
+    ok = !!stored?.password_hash && bcrypt.compareSync(password, stored.password_hash)
+  }
+  if (!ok) return res.status(401).json({ error: '登录密码不正确' })
+
+  res.json({
+    adminToken: signAdminToken(me),
+    expiresIn: 7200,
+    expiresAt: Date.now() + 7200 * 1000,
+  })
+})
 
 app.get('/api/admin/users', authRequired, adminRequired, (req, res) => {
   const users = adminUserList.all().map((u) => ({
@@ -1470,7 +1502,7 @@ const setBanned = db.prepare(`
   WHERE id = ?
 `)
 
-app.patch('/api/admin/users/:id/ban', authRequired, managerRequired, (req, res) => {
+app.patch('/api/admin/users/:id/ban', authRequired, adminRequired, (req, res) => {
   const id = Number(req.params.id)
   if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: '用户不存在' })
 

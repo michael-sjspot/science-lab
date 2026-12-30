@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, getToken, setToken } from '../api.js'
+import { clearAdminSession } from '../adminSession.js'
 
 const AuthContext = createContext(null)
 
@@ -19,6 +20,7 @@ export function AuthProvider({ children }) {
         if (alive) setUser(user)
       } catch {
         setToken(null)
+        clearAdminSession()
       } finally {
         if (alive) setLoading(false)
       }
@@ -36,6 +38,7 @@ export function AuthProvider({ children }) {
       auth: false,
     })
     setToken(token)
+    clearAdminSession()
     setUser(user)
     return user
   }, [])
@@ -47,6 +50,7 @@ export function AuthProvider({ children }) {
       auth: false,
     })
     setToken(token)
+    clearAdminSession()
     setUser(user)
     return user
   }, [])
@@ -57,12 +61,14 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     setToken(null)
+    clearAdminSession()
     setUser(null)
   }, [])
 
   useEffect(() => {
     const onBanned = () => {
       setToken(null)
+      clearAdminSession()
       setUser(null)
     }
     window.addEventListener('auth-banned', onBanned)
