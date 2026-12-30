@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
-import { SUBJECTS, demosOfSubject, knowledgeOfSubject, countKnowledge, groupCourseRows } from '../data/subjects.js'
+import {
+  SUBJECTS,
+  demosOfSubject,
+  gradesOfSubject,
+  knowledgeOfSubject,
+  countKnowledge,
+  groupCourseRows,
+} from '../data/subjects.js'
 import { countQuestions, questionsForDemo, ALL_QUESTIONS } from '../data/questions.js'
 import { formatTime } from '../utils/time.js'
 
@@ -13,12 +20,21 @@ function accuracy(correct, total) {
 
 export default function Practice() {
   const { user } = useAuth()
+  const [searchParams] = useSearchParams()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [activeSubject, setActiveSubject] = useState(SUBJECTS[0].id)
   const [knowledgeQuery, setKnowledgeQuery] = useState('')
   const [knowledgeDetail, setKnowledgeDetail] = useState(null)
+  const [grade, setGrade] = useState(
+    () => searchParams.get('grade') || user?.grade || '全部',
+  )
+
+  useEffect(() => {
+    const fromUrl = searchParams.get('grade')
+    setGrade(fromUrl || user?.grade || '全部')
+  }, [user?.grade, searchParams])
 
   useEffect(() => {
     if (!user) {
@@ -39,8 +55,19 @@ export default function Practice() {
   }, [data])
 
   const active = SUBJECTS.find((s) => s.id === activeSubject) || SUBJECTS[0]
-  const activeDemos = useMemo(() => demosOfSubject(active.id), [active.id])
-  const activeKnowledge = useMemo(() => knowledgeOfSubject(active.id), [active.id])
+  const activeGrades = useMemo(() => gradesOfSubject(active.id), [active.id])
+  const effectiveGrade = grade === '全部' ? '全部' : activeGrades.includes(grade) ? grade : '全部'
+  const activeDemos = useMemo(() => {
+    const list = demosOfSubject(active.id)
+    return effectiveGrade === '全部' ? list : list.filter((d) => d.grade === effectiveGrade)
+  }, [active.id, effectiveGrade])
+  const activeKnowledge = useMemo(
+    () =>
+      knowledgeOfSubject(active.id).filter(
+        (k) => effectiveGrade === '全部' || k.grade === effectiveGrade,
+      ),
+    [active.id, effectiveGrade],
+  )
   const filteredKnowledge = useMemo(() => {
     const q = knowledgeQuery.trim().toLowerCase()
     if (!q) return activeKnowledge
@@ -87,8 +114,15 @@ export default function Practice() {
             {user ? '成绩会保存到你的账号，并记录勋章进度。' : '登录后可以保存成绩、查看记录并收集勋章。'}
           </p>
           <div className="hero-actions">
-            <Link to={`/practice/${active.id}`} className="btn primary">
-              开始{active.name}综合练习
+            <Link
+              to={
+                effectiveGrade !== '全部'
+                  ? `/practice/${active.id}?grade=${encodeURIComponent(effectiveGrade)}`
+                  : `/practice/${active.id}`
+              }
+              className="btn primary"
+            >
+              开始{active.name}{effectiveGrade !== '全部' ? effectiveGrade : ''}综合练习
             </Link>
             <Link to="/badges" className="btn ghost">
               查看勋章
@@ -179,7 +213,7 @@ export default function Practice() {
         <div className="section-head">
           <div>
             <h2>按课程练习</h2>
-            <p>选择学科后，点课程右侧的「练本课程」，只练这门课程相关的题目。</p>
+            <p>选择学科后，点课程右侧的「练本课程」，只练这门课程相关的题目；默认按你的年级展示，也可以切换「全部年级」。</p>
           </div>
           <div className="course-practice-tabs" role="tablist" aria-label="选择练习学科">
             {SUBJECTS.map((subject) => (
@@ -197,6 +231,37 @@ export default function Practice() {
             ))}
           </div>
         </div>
+
+        <div className="grade-tabs practice-grade-tabs" role="tablist" aria-label="按年级筛选练习课程">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={effectiveGrade === '全部'}
+            className={`grade-tab${effectiveGrade === '全部' ? ' active' : ''}`}
+            onClick={() => setGrade('全部')}
+          >
+            全部年级
+            <span>{demosOfSubject(active.id).length}</span>
+          </button>
+          {activeGrades.map((g) => (
+            <button
+              key={g}
+              type="button"
+              role="tab"
+              aria-selected={effectiveGrade === g}
+              className={`grade-tab${effectiveGrade === g ? ' active' : ''}`}
+              onClick={() => setGrade(g)}
+            >
+              {g}
+              <span>{demosOfSubject(active.id, g).length}</span>
+            </button>
+          ))}
+        </div>
+        {effectiveGrade === '全部' && grade !== '全部' && (
+          <p className="grade-hint">
+            {active.name}暂无「{grade}」的内容，已显示全部年级；可以在右上角「更多」里调整我的年级。
+          </p>
+        )}
 
         <div className="practice-course-table-wrap">
           <table className="practice-course-table">
@@ -242,7 +307,8 @@ export default function Practice() {
           <div>
             <h2>知识点速查</h2>
             <p>
-              当前学科共有 <strong>{activeKnowledge.length}</strong> 个知识点，按课程顺序排列；
+              {effectiveGrade === '全部' ? '当前学科' : `${effectiveGrade} ${active.name}`}共有{' '}
+              <strong>{activeKnowledge.length}</strong> 个知识点，按课程顺序排列；
               点击任意知识点可以直接查看解释。
             </p>
           </div>
@@ -263,7 +329,9 @@ export default function Practice() {
         </div>
 
         {filteredKnowledge.length === 0 ? (
-          <div className="empty-state">没有找到匹配的知识点，换个关键词试试。</div>
+          <div className="empty-state">
+            {knowledgeQuery ? '没有找到匹配的知识点，换个关键词试试。' : '当前年级暂时没有这个学科的知识点，切换其他年级或「全部年级」看看。'}
+          </div>
         ) : (
           <div className="knowledge-grid">
             {filteredKnowledge.map((point) => (

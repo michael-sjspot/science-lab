@@ -4,9 +4,22 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { useLive } from '../live/LiveContext.jsx'
 import { api } from '../api.js'
 import { SUBJECTS } from '../data/subjects.js'
+import { GRADE_ORDER } from '../data/grades.js'
 import { describeRewards } from '../utils/economy.js'
 export default function Layout() {
-  const { user, logout } = useAuth()
+  const { user, logout, updateUser } = useAuth()
+  const isManager = !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
+
+  const changeGrade = async (grade) => {
+    if (!user) return
+    try {
+      const d = await api('/api/auth/profile', { method: 'PATCH', body: { grade } })
+      updateUser(d.user)
+      setToast(grade ? `已切换为${grade}，首页与学科页会只显示对应内容` : '已清除年级设置')
+    } catch (err) {
+      setToast(err.message)
+    }
+  }
   const location = useLocation()
   const { notification, online, chatEvent } = useLive()
   const [pending, setPending] = useState(0)
@@ -286,9 +299,6 @@ export default function Layout() {
             <Link to="/badges" className="nav-sheet-link" onClick={closeMenu}>
               勋章
             </Link>
-            <Link to="/contact" className="nav-sheet-link" onClick={closeMenu}>
-              联系站长
-            </Link>
             {user && (
               <Link to="/friends" className="nav-sheet-link" onClick={closeMenu}>
                 好友
@@ -314,12 +324,23 @@ export default function Layout() {
             )}
             {user && (
               <Link to="/mail" className="nav-sheet-link" onClick={closeMenu}>
-                信箱
+                我的信箱
                 {unread > 0 && <span className="nav-badge">{unread}</span>}
               </Link>
             )}
-            {!!user?.is_admin && (
+            {user && (
+              <Link to="/contact" className="nav-sheet-link" onClick={closeMenu}>
+                反馈建议
+              </Link>
+            )}
+            {isManager && (
               <>
+                <Link to="/admin" className="nav-sheet-link" onClick={closeMenu}>
+                  管理后台
+                </Link>
+                <Link to="/admin/help" className="nav-sheet-link" onClick={closeMenu}>
+                  帮助文档
+                </Link>
                 <Link to="/admin/users" className="nav-sheet-link" onClick={closeMenu}>
                   通讯录
                 </Link>
@@ -376,12 +397,23 @@ export default function Layout() {
               <Link
                 to={`/u/${encodeURIComponent(user.username)}`}
                 className="user-link"
-                title={user.is_admin ? '我的主页 · 站长' : user.is_vice_admin ? '我的主页 · 副站长' : '我的主页'}
+                title={
+                  user.is_developer
+                    ? '我的主页 · 开发者调试'
+                    : user.is_admin
+                      ? '我的主页 · 站长'
+                      : user.is_vice_admin
+                        ? '我的主页 · 副站长'
+                        : '我的主页'
+                }
               >
                 <span className="avatar">{user.username.slice(0, 1).toUpperCase()}</span>
                 <span className="user-name header-hide-sm">{user.username}</span>
-                {!!user.is_admin && <span className="role-tag small header-hide-sm">站长</span>}
-                {!user.is_admin && !!user.is_vice_admin && (
+                {!!user.is_developer && <span className="role-tag small dev header-hide-sm">开发者</span>}
+                {!user.is_developer && !!user.is_admin && (
+                  <span className="role-tag small header-hide-sm">站长</span>
+                )}
+                {!user.is_developer && !user.is_admin && !!user.is_vice_admin && (
                   <span className="role-tag small vice header-hide-sm">副站长</span>
                 )}
               </Link>
@@ -399,11 +431,14 @@ export default function Layout() {
                   <div className="more-dropdown" role="menu" onClick={() => setMoreOpen(false)}>
                     <div className="more-group">
                       <span className="more-label">学习与发现</span>
+                      <Link to="/announcements" className="more-item" role="menuitem">
+                        <span aria-hidden="true">📣</span> 公告
+                      </Link>
                       <Link to="/badges" className="more-item" role="menuitem">
                         <span aria-hidden="true">🏅</span> 勋章
                       </Link>
                       <Link to="/contact" className="more-item" role="menuitem">
-                        <span aria-hidden="true">💬</span> 联系站长
+                        <span aria-hidden="true">💬</span> 反馈建议
                       </Link>
                     </div>
                     <div className="more-group">
@@ -415,16 +450,44 @@ export default function Layout() {
                       >
                         <span aria-hidden="true">👤</span> 我的主页
                       </Link>
+                      <Link to="/mail" className="more-item" role="menuitem">
+                        <span aria-hidden="true">✉️</span> 我的信箱
+                        {unread > 0 && <span className="more-badge">{unread > 99 ? '99+' : unread}</span>}
+                      </Link>
+                      <Link to="/friends" className="more-item" role="menuitem">
+                        <span aria-hidden="true">👥</span> 好友
+                      </Link>
                       <Link to="/shop" className="more-item" role="menuitem">
                         <span aria-hidden="true">🪙</span> 商店
                       </Link>
                       <Link to="/inventory" className="more-item" role="menuitem">
                         <span aria-hidden="true">🎒</span> 背包
                       </Link>
+                      <label className="grade-select-inline" onClick={(e) => e.stopPropagation()}>
+                        我的年级
+                        <select
+                          value={user.grade || ''}
+                          onChange={(e) => changeGrade(e.target.value)}
+                          aria-label="切换我的年级"
+                        >
+                          <option value="">未设置</option>
+                          {GRADE_ORDER.map((g) => (
+                            <option key={g} value={g}>
+                              {g}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                     </div>
-                    {!!user.is_admin && (
+                    {isManager && (
                       <div className="more-group">
-                        <span className="more-label">站长管理</span>
+                        <span className="more-label">管理后台</span>
+                        <Link to="/admin" className="more-item" role="menuitem">
+                          <span aria-hidden="true">🧭</span> 管理后台
+                        </Link>
+                        <Link to="/admin/help" className="more-item" role="menuitem">
+                          <span aria-hidden="true">📖</span> 帮助文档
+                        </Link>
                         <Link to="/admin/users" className="more-item" role="menuitem">
                           <span aria-hidden="true">📒</span> 通讯录
                         </Link>
@@ -536,9 +599,10 @@ export default function Layout() {
       )}
 
       <footer className="site-footer">
-        <span>知理实验室 · 用交互把理科知识变得看得见</span>
+        <span>知理实验室 · 用交互把知识变得看得见</span>
         <span className="footer-sub">
-          物理 · 化学 · 生物 · 光学 · 数学 · <Link to="/contact">联系站长</Link>
+          {SUBJECTS.map((s) => s.name).join(' · ')} · <Link to="/contact">反馈建议</Link> ·{' '}
+          <Link to="/mail">我的信箱</Link>
         </span>
       </footer>
     </div>

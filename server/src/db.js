@@ -18,6 +18,8 @@ db.exec(`
     bio TEXT,
     is_admin INTEGER NOT NULL DEFAULT 0,
     is_vice_admin INTEGER NOT NULL DEFAULT 0,
+    is_developer INTEGER NOT NULL DEFAULT 0,
+    grade TEXT NOT NULL DEFAULT '',
     is_banned INTEGER NOT NULL DEFAULT 0,
     banned_at TEXT,
     ban_reason TEXT,
@@ -235,6 +237,8 @@ for (const [name, ddl] of [
   ['bio', 'ALTER TABLE users ADD COLUMN bio TEXT'],
   ['is_admin', 'ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0'],
   ['is_vice_admin', 'ALTER TABLE users ADD COLUMN is_vice_admin INTEGER NOT NULL DEFAULT 0'],
+  ['is_developer', 'ALTER TABLE users ADD COLUMN is_developer INTEGER NOT NULL DEFAULT 0'],
+  ['grade', "ALTER TABLE users ADD COLUMN grade TEXT NOT NULL DEFAULT ''"],
   ['is_banned', 'ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0'],
   ['banned_at', 'ALTER TABLE users ADD COLUMN banned_at TEXT'],
   ['ban_reason', 'ALTER TABLE users ADD COLUMN ban_reason TEXT'],
@@ -260,10 +264,10 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users (lower(email)) WHERE email IS NOT NULL;
 `)
 
-// 第一个注册的账号视为站长，可以查看通讯录、给站内用户发邮件
-const hasAdmin = db.prepare('SELECT 1 AS x FROM users WHERE is_admin = 1 LIMIT 1').get()
+// 第一个注册的账号视为站长，可以查看通讯录、给站内用户发邮件（开发者调试账号不计入）
+const hasAdmin = db.prepare('SELECT 1 AS x FROM users WHERE is_admin = 1 AND is_developer = 0 LIMIT 1').get()
 if (!hasAdmin) {
-  db.exec('UPDATE users SET is_admin = 1 WHERE id = (SELECT MIN(id) FROM users)')
+  db.exec('UPDATE users SET is_admin = 1 WHERE id = (SELECT MIN(id) FROM users WHERE is_developer = 0)')
 }
 
 // 商店初始商品：只在空商店时写入，之后由站长在页面上新。

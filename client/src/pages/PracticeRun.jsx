@@ -20,14 +20,15 @@ export default function PracticeRun() {
   const { subjectId } = useParams()
   const [searchParams] = useSearchParams()
   const demoId = searchParams.get('demo') || null
+  const grade = searchParams.get('grade') || '全部'
   const { user } = useAuth()
   const subject = getSubject(subjectId)
   const demo = demoId ? getDemo(demoId) : null
   const effectiveDemoId = demo ? demoId : null
 
   const baseSet = useMemo(
-    () => (subject ? buildPracticeSet({ subjectId: subject.id, demoId: effectiveDemoId }) : []),
-    [subject?.id, effectiveDemoId],
+    () => (subject ? buildPracticeSet({ subjectId: subject.id, demoId: effectiveDemoId, grade }) : []),
+    [subject?.id, effectiveDemoId, grade],
   )
 
   const [activeSet, setActiveSet] = useState(baseSet)

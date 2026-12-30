@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import { formatTime } from '../utils/time.js'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 const BOXES = [
   { id: 'inbox', label: '收件箱' },
@@ -21,6 +22,7 @@ export default function Mailbox() {
   const [messages, setMessages] = useState([])
   const [unread, setUnread] = useState(0)
   const [active, setActive] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -99,15 +101,18 @@ export default function Mailbox() {
     }
   }
 
-  const remove = async (message) => {
-    if (!window.confirm('确定删除这封信吗？')) return
+  const confirmRemove = async () => {
+    const message = pendingDelete
+    if (!message) return
     try {
       await api(`/api/mail/${message.id}`, { method: 'DELETE' })
       if (active?.id === message.id) setActive(null)
       setMessages((prev) => prev.filter((m) => m.id !== message.id))
+      setPendingDelete(null)
       notifyMailChanged()
     } catch (e) {
       setError(e.message)
+      setPendingDelete(null)
     }
   }
 
@@ -208,7 +213,7 @@ export default function Mailbox() {
             />
           </label>
           <div className="panel-actions">
-            <button className="btn primary small" onClick={send} disabled={sending}>
+            <button type="button" className="btn primary small" onClick={send} disabled={sending}>
               {sending ? '发送中…' : '发送'}
             </button>
             <span className="panel-note">共 {body.length}/3000 字</span>
@@ -273,11 +278,15 @@ export default function Mailbox() {
                   </div>
                   <div className="mail-detail-actions">
                     {active.direction === 'in' && active.sender_username && (
-                      <button className="btn ghost small" onClick={() => reply(active)}>
+                      <button type="button" className="btn ghost small" onClick={() => reply(active)}>
                         回复
                       </button>
                     )}
-                    <button className="btn ghost small" onClick={() => remove(active)}>
+                    <button
+                      type="button"
+                      className="btn ghost small danger"
+                      onClick={() => setPendingDelete(active)}
+                    >
                       删除
                     </button>
                   </div>
@@ -290,6 +299,16 @@ export default function Mailbox() {
           </section>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        title="删除信件"
+        message={pendingDelete ? `确定删除「${pendingDelete.subject}」这封信吗？删除后无法恢复。` : ''}
+        confirmText="删除"
+        danger
+        onConfirm={confirmRemove}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

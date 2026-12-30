@@ -65,6 +65,7 @@ const KINDS = [
 
 export default function AdminRewards() {
   const { user } = useAuth()
+  const isManager = !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
   const [form, setForm] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -72,7 +73,7 @@ export default function AdminRewards() {
   const [msg, setMsg] = useState('')
 
   useEffect(() => {
-    if (!user?.is_admin) {
+    if (!isManager) {
       setLoading(false)
       return
     }
@@ -113,7 +114,7 @@ export default function AdminRewards() {
     }
   }
 
-  if (!user?.is_admin) {
+  if (!isManager) {
     return (
       <div className="page">
         <nav className="breadcrumb">
@@ -122,8 +123,8 @@ export default function AdminRewards() {
           <span>奖励设置</span>
         </nav>
         <div className="panel">
-          <strong>只有站长可以调整奖励数值</strong>
-          <p>登录站长账号后即可在这里设置学习和练习获得的经验与铜币。</p>
+          <strong>只有站长、副站长和开发者可以调整奖励数值</strong>
+          <p>请使用有管理权限的账号登录后，在这里设置学习和练习获得的经验与铜币。</p>
           <div className="panel-actions">
             <Link to="/login" className="btn primary small">
               去登录

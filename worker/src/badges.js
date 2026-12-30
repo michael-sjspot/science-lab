@@ -5,6 +5,10 @@ export const SUBJECT_DEMOS = {
   biology: ['cell', 'genetics', 'photosynthesis', 'enzyme', 'osmosis', 'respiration', 'bloodtype', 'foodchain', 'population', 'mitosis'],
   optics: ['lens', 'bench', 'prism', 'reflection', 'refraction', 'planemirror', 'pinhole', 'concavelens', 'fiber', 'colormix'],
   math: [],
+  chinese: [],
+  english: [],
+  science: [],
+  morality: [],
 }
 
 export const BADGE_GROUPS = ['学习', '练习', '社区', '工坊', '社交']

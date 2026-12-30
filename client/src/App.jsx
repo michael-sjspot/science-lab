@@ -16,6 +16,8 @@ const PostDetail = lazy(() => import('./pages/PostDetail.jsx'))
 const Announcements = lazy(() => import('./pages/Announcements.jsx'))
 const Friends = lazy(() => import('./pages/Friends.jsx'))
 const Profile = lazy(() => import('./pages/Profile.jsx'))
+const AdminHome = lazy(() => import('./pages/AdminHome.jsx'))
+const AdminHelp = lazy(() => import('./pages/AdminHelp.jsx'))
 const AdminUsers = lazy(() => import('./pages/AdminUsers.jsx'))
 const AdminRewards = lazy(() => import('./pages/AdminRewards.jsx'))
 const AdminBadges = lazy(() => import('./pages/AdminBadges.jsx'))
@@ -56,6 +58,8 @@ export default function App() {
           <Route path="/u/:username" element={<Profile />} />
           <Route path="/mail" element={<Mailbox />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/admin" element={<AdminHome />} />
+          <Route path="/admin/help" element={<AdminHelp />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/rewards" element={<AdminRewards />} />
           <Route path="/admin/badges" element={<AdminBadges />} />

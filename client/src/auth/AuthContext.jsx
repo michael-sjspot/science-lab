@@ -40,10 +40,10 @@ export function AuthProvider({ children }) {
     return user
   }, [])
 
-  const register = useCallback(async (username, password, email) => {
+  const register = useCallback(async (username, password, email, grade = '') => {
     const { token, user } = await api('/api/auth/register', {
       method: 'POST',
-      body: { username, password, email },
+      body: { username, password, email, grade },
       auth: false,
     })
     setToken(token)

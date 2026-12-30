@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 const TIER_NAME = { bronze: '铜', silver: '银', gold: '金' }
 
@@ -24,8 +25,9 @@ export default function AdminBadges() {
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
+  const [pendingDelete, setPendingDelete] = useState(null)
 
-  const isAdmin = !!user?.is_admin
+  const isAdmin = !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
 
   useEffect(() => {
     if (!isAdmin) {
@@ -102,14 +104,16 @@ export default function AdminBadges() {
     }
   }
 
-  async function remove(badge) {
-    if (!window.confirm(`确定删除勋章「${badge.name}」吗？已获得的记录也会一并移除。`)) return
+  async function confirmRemove() {
+    const badge = pendingDelete
+    if (!badge) return
     setBusyId(badge.id)
     setError('')
     try {
       await api(`/api/admin/badges/${encodeURIComponent(badge.id)}`, { method: 'DELETE' })
       setData((prev) => ({ ...prev, badges: prev.badges.filter((b) => b.id !== badge.id) }))
       setMsg(`「${badge.name}」已删除。`)
+      setPendingDelete(null)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -126,8 +130,8 @@ export default function AdminBadges() {
           <span>勋章管理</span>
         </nav>
         <div className="panel">
-          <strong>只有站长可以发布勋章</strong>
-          <p>登录站长账号后即可在这里新建、下架和删除自定义勋章。</p>
+          <strong>只有管理员可以发布勋章</strong>
+          <p>登录站长、副站长或开发者调试账号后，即可在这里新建、下架和删除自定义勋章。</p>
           <div className="panel-actions">
             <Link to="/login" className="btn primary small">
               去登录
@@ -261,7 +265,7 @@ export default function AdminBadges() {
           <section className="panel">
             <div className="section-head">
               <h2>全部勋章（{data.badges.length}）</h2>
-              <p>内置勋章由系统维护，不能修改；站长发布的勋章可以下架或删除。</p>
+              <p>内置勋章由系统维护，不能修改；管理后台发布的勋章可以下架或删除。</p>
             </div>
             <div className="admin-badge-list">
               {data.badges.map((badge) => (
@@ -298,7 +302,7 @@ export default function AdminBadges() {
                           type="button"
                           className="btn ghost small danger"
                           disabled={busyId === badge.id}
-                          onClick={() => remove(badge)}
+                          onClick={() => setPendingDelete(badge)}
                         >
                           删除
                         </button>
@@ -311,6 +315,23 @@ export default function AdminBadges() {
           </section>
         </>
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        title="删除勋章"
+        message={
+          pendingDelete
+            ? `确定删除勋章「${pendingDelete.name}」吗？已获得的记录也会一并移除。`
+            : ''
+        }
+        confirmText="删除"
+        danger
+        busy={!!busyId}
+        onConfirm={confirmRemove}
+        onCancel={() => {
+          if (!busyId) setPendingDelete(null)
+        }}
+      />
     </div>
   )
 }

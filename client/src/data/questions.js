@@ -20,6 +20,10 @@ import { MATH_PRIMARY_G3 } from './lessons-math-g3.js'
 import { MATH_PRIMARY_G4 } from './lessons-math-g4.js'
 import { MATH_PRIMARY_G5 } from './lessons-math-g5.js'
 import { MATH_PRIMARY_G6 } from './lessons-math-g6.js'
+import { CHINESE_PRIMARY_G6 } from './lessons-chinese-g6.js'
+import { ENGLISH_PRIMARY_G6 } from './lessons-english-g6.js'
+import { SCIENCE_PRIMARY_G6 } from './lessons-science-g6.js'
+import { MORALITY_PRIMARY_G6 } from './lessons-morality-g6.js'
 import { LESSON_GRADES } from './grades.js'
 import { MORE_LAB_QUESTIONS } from './labs-more.js'
 import { LAB_QUESTIONS_PHYSICS } from './labs-physics.js'
@@ -604,7 +608,17 @@ export const QUESTION_BANK = [
   ...LAB_QUESTIONS_MATH_3,
 ]
 
-export const PRACTICE_SUBJECTS = ['physics', 'chemistry', 'biology', 'optics', 'math']
+export const PRACTICE_SUBJECTS = [
+  'physics',
+  'chemistry',
+  'biology',
+  'optics',
+  'math',
+  'chinese',
+  'english',
+  'science',
+  'morality',
+]
 
 const ALL_LESSONS = [
   ...PHYSICS_LESSONS,
@@ -621,6 +635,10 @@ const ALL_LESSONS = [
   ...MATH_PRIMARY_G4,
   ...MATH_PRIMARY_G5,
   ...MATH_PRIMARY_G6,
+  ...CHINESE_PRIMARY_G6,
+  ...ENGLISH_PRIMARY_G6,
+  ...SCIENCE_PRIMARY_G6,
+  ...MORALITY_PRIMARY_G6,
   ...MATH_LESSONS,
   ...MATH_LESSONS_2,
   ...MATH_LESSONS_3,
@@ -657,8 +675,10 @@ export function questionsForDemo(demoId) {
 
 // 演示 / 课程小测只考该演示或课程自己的题，不混入其他知识点的题目；
 // 只有完全没有专属题时才用学科综合题兜底。学科综合练习（不传 demoId）仍返回全部题目。
-export function buildPracticeSet({ subjectId, demoId, size = 5 }) {
-  const pool = questionsOfSubject(subjectId)
+export function buildPracticeSet({ subjectId, demoId, size = 5, grade = '全部' }) {
+  const all = questionsOfSubject(subjectId)
+  const gradePool = grade && grade !== '全部' ? all.filter((q) => q.grade === grade) : all
+  const pool = gradePool.length ? gradePool : all
   if (!demoId) return pool
   const own = pool.filter((q) => q.demoId === demoId)
   if (own.length) return own

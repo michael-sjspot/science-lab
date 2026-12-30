@@ -2,17 +2,25 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { getSubject, demosOfSubject, gradesOfSubject, GRADE_STAGE, groupCourseRows } from '../data/subjects.js'
 import { countQuestions, questionsForDemo } from '../data/questions.js'
+import { useAuth } from '../auth/AuthContext.jsx'
 
 export default function SubjectPage() {
   const { subjectId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { user } = useAuth()
   const subject = getSubject(subjectId)
   const [expandedId, setExpandedId] = useState(null)
   const [knowledgeDetail, setKnowledgeDetail] = useState(null)
 
-  const paramGrade = searchParams.get('grade') || '全部'
+  const paramGrade = searchParams.get('grade')
   const grades = useMemo(() => (subject ? gradesOfSubject(subjectId) : []), [subject, subjectId])
-  const activeGrade = grades.includes(paramGrade) ? paramGrade : '全部'
+  const userGrade = user?.grade && grades.includes(user.grade) ? user.grade : '全部'
+  const activeGrade =
+    paramGrade === '全部'
+      ? '全部'
+      : paramGrade && grades.includes(paramGrade)
+        ? paramGrade
+        : userGrade
   const allDemos = useMemo(() => (subject ? demosOfSubject(subjectId) : []), [subject, subjectId])
   const demos = useMemo(
     () => (subject ? demosOfSubject(subjectId, activeGrade) : []),
@@ -26,8 +34,7 @@ export default function SubjectPage() {
 
   function chooseGrade(grade) {
     setExpandedId(null)
-    if (grade === '全部') setSearchParams({}, { replace: true })
-    else setSearchParams({ grade }, { replace: true })
+    setSearchParams({ grade }, { replace: true })
   }
 
   return (
@@ -65,8 +72,15 @@ export default function SubjectPage() {
             <p>先选一门课程，再练这门课程下面的题；也可以一次挑战整个学科的综合练习。</p>
           </div>
           <div className="subject-practice-actions">
-            <Link to={`/practice/${subject.id}`} className="btn primary">
-              综合练习
+            <Link
+              to={
+                activeGrade !== '全部'
+                  ? `/practice/${subject.id}?grade=${encodeURIComponent(activeGrade)}`
+                  : `/practice/${subject.id}`
+              }
+              className="btn primary"
+            >
+              {activeGrade !== '全部' ? `${activeGrade}练习` : '综合练习'}
             </Link>
             <Link to="/practice" className="btn ghost">
               按课程选择

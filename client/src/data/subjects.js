@@ -17,6 +17,10 @@ import { MATH_PRIMARY_G3 } from './lessons-math-g3.js'
 import { MATH_PRIMARY_G4 } from './lessons-math-g4.js'
 import { MATH_PRIMARY_G5 } from './lessons-math-g5.js'
 import { MATH_PRIMARY_G6 } from './lessons-math-g6.js'
+import { CHINESE_PRIMARY_G6 } from './lessons-chinese-g6.js'
+import { ENGLISH_PRIMARY_G6 } from './lessons-english-g6.js'
+import { SCIENCE_PRIMARY_G6 } from './lessons-science-g6.js'
+import { MORALITY_PRIMARY_G6 } from './lessons-morality-g6.js'
 import { GRADE_ORDER, GRADE_STAGE, LESSON_GRADES, DEMO_GRADES } from './grades.js'
 
 const ALL_LESSONS = [
@@ -34,6 +38,10 @@ const ALL_LESSONS = [
   ...MATH_PRIMARY_G4,
   ...MATH_PRIMARY_G5,
   ...MATH_PRIMARY_G6,
+  ...CHINESE_PRIMARY_G6,
+  ...ENGLISH_PRIMARY_G6,
+  ...SCIENCE_PRIMARY_G6,
+  ...MORALITY_PRIMARY_G6,
   ...MATH_LESSONS,
   ...MATH_LESSONS_2,
   ...MATH_LESSONS_3,
@@ -49,6 +57,7 @@ export const SUBJECTS = [
     icon: '⚛️',
     color: '#3b82f6',
     soft: '#dbeafe',
+    stages: ['初中', '高中'],
     intro:
       '从运动与力出发，把抽象的公式变成看得见的现象。拖动参数，观察规律如何改变结果。',
     demos: [
@@ -102,6 +111,7 @@ export const SUBJECTS = [
     icon: '🧪',
     color: '#10b981',
     soft: '#d1fae5',
+    stages: ['初中', '高中'],
     intro:
       '微观世界里，原子以规则的方式排列与运动。先看清结构，再理解性质与反应。',
     demos: [
@@ -155,6 +165,7 @@ export const SUBJECTS = [
     icon: '🧬',
     color: '#f59e0b',
     soft: '#fef3c7',
+    stages: ['初中', '高中'],
     intro:
       '细胞是生命的基本单位。把结构拆开看，每个细胞器各司其职，共同维持生命活动。',
     demos: [
@@ -208,6 +219,7 @@ export const SUBJECTS = [
     icon: '🔭',
     color: '#8b5cf6',
     soft: '#ede9fe',
+    stages: ['初中', '高中'],
     intro:
       '光沿直线传播，遇到透镜会偏折。用三条特殊光线，就能画出像的位置、大小与虚实。',
     demos: [
@@ -261,6 +273,7 @@ export const SUBJECTS = [
     icon: '📐',
     color: '#ea580c',
     soft: '#ffedd5',
+    stages: ['小学', '初中', '高中'],
     intro:
       '从数轴与方程到函数与几何，把抽象的符号变成能操作的图形。每节课程都能点开知识点，边看边练。',
     demos: [
@@ -305,6 +318,50 @@ export const SUBJECTS = [
       ...lessonIds(MATH_LESSONS_3),
       ...lessonIds(MATH_LESSONS_4),
     ],
+  },
+  {
+    id: 'chinese',
+    name: '语文',
+    icon: '📖',
+    color: '#dc2626',
+    soft: '#fee2e2',
+    stages: ['小学'],
+    intro:
+      '从草原到月光曲，从古诗词到文言文。跟着课文品味语言、学习写法，再把理解变成自己的表达。',
+    demos: [...lessonIds(CHINESE_PRIMARY_G6)],
+  },
+  {
+    id: 'english',
+    name: '英语',
+    icon: '🔤',
+    color: '#0891b2',
+    soft: '#cffafe',
+    stages: ['小学'],
+    intro:
+      '问路、出行、周末计划、笔友、职业和情绪，用真实情景学会六年级上册的核心句型和表达。',
+    demos: [...lessonIds(ENGLISH_PRIMARY_G6)],
+  },
+  {
+    id: 'science',
+    name: '科学',
+    icon: '🔬',
+    color: '#16a34a',
+    soft: '#dcfce7',
+    stages: ['小学'],
+    intro:
+      '用放大镜和显微镜看微小世界，用模型探索地球的运动，再研究工具、机械和能量。',
+    demos: [...lessonIds(SCIENCE_PRIMARY_G6)],
+  },
+  {
+    id: 'morality',
+    name: '道德与法治',
+    icon: '⚖️',
+    color: '#be185d',
+    soft: '#fce7f3',
+    stages: ['小学'],
+    intro:
+      '从生活中的法律到宪法、公民的权利与义务，再到国家机构和未成年人的特殊保护。',
+    demos: [...lessonIds(MORALITY_PRIMARY_G6)],
   },
 ]
 

@@ -38,8 +38,14 @@ export default function Home() {
   const { online } = useLive()
   const [progress, setProgress] = useState([])
   const [notice, setNotice] = useState(null)
-  const [grade, setGrade] = useState('全部')
+  const [grade, setGrade] = useState(() =>
+    user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : '全部',
+  )
   const [today, setToday] = useState(null)
+
+  useEffect(() => {
+    setGrade(user?.grade && GRADE_ORDER.includes(user.grade) ? user.grade : '全部')
+  }, [user?.grade])
 
   useEffect(() => {
     if (!user) {
@@ -76,13 +82,17 @@ export default function Home() {
     if (!gradeSubjects[demo.grade]) gradeSubjects[demo.grade] = new Set()
     gradeSubjects[demo.grade].add(demo.subjectId)
   }
-  const partialGrades = GRADE_ORDER.filter((g) => (gradeSubjects[g]?.size || 0) < SUBJECTS.length)
+  const applicableSubjects = (g) => SUBJECTS.filter((s) => !s.stages || s.stages.includes(GRADE_STAGE[g]))
+  const partialGrades = GRADE_ORDER.filter((g) =>
+    applicableSubjects(g).some((s) => !s.demos.some((id) => DEMOS[id] && DEMOS[id].grade === g)),
+  )
   const gradeDemos = grade === '全部' ? DEMO_LIST : DEMO_LIST.filter((d) => d.grade === grade)
   const gradeTopicCount = groupCourseRows(gradeDemos).length
-  const availableSubjectCount = SUBJECTS.filter((s) =>
+  const gradeSubjectsList = grade === '全部' ? SUBJECTS : applicableSubjects(grade)
+  const availableSubjectCount = gradeSubjectsList.filter((s) =>
     s.demos.some((id) => DEMOS[id] && (grade === '全部' || DEMOS[id].grade === grade)),
   ).length
-  const missingSubjectCount = SUBJECTS.length - availableSubjectCount
+  const missingSubjectCount = gradeSubjectsList.length - availableSubjectCount
   const recommendGrades = RECOMMEND_GRADES.filter((g) => g !== grade && (gradeCounts[g] || 0) >= 60).slice(0, 3)
 
   return (
@@ -97,19 +107,25 @@ export default function Home() {
 
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow">交互式理科学习平台</span>
+          <span className="eyebrow">交互式学习平台</span>
           <h1>
             看得见的现象，
             <br />
             记得住的<span className="grad-text">知识</span>。
           </h1>
           <p className="hero-desc">
-            不用背结论。拖动滑块、改变参数，亲手把物理、化学、生物、光学和数学里的规律试出来；每个知识主题都配有互动实验、图文讲解和带解析精选题。
+            不用死记结论。从小学到高中，亲手把{SUBJECTS.map((s) => s.name).join('、')}里的知识试一试；每个知识主题都配有图文讲解、互动实验和带解析精选题。
           </p>
           <div className="hero-actions">
-            <Link to="/s/optics/lens" className="btn primary">
-              从凸透镜成像开始
-            </Link>
+            {user?.grade && GRADE_STAGE[user.grade] === '小学' ? (
+              <Link to={`/s/math?grade=${encodeURIComponent(user.grade)}`} className="btn primary">
+                从{user.grade}数学开始
+              </Link>
+            ) : (
+              <Link to="/s/optics/lens" className="btn primary">
+                从凸透镜成像开始
+              </Link>
+            )}
             {!user && (
               <Link to="/register" className="btn ghost">
                 注册保存学习记录
@@ -119,7 +135,7 @@ export default function Home() {
           <div className="hero-stats">
             <div>
               <strong>{SUBJECTS.length}</strong>
-              <span>大学科</span>
+              <span>门学科</span>
             </div>
             <div>
               <strong>{INTERACTIVE_COUNT}</strong>
@@ -245,7 +261,10 @@ export default function Home() {
         <div className="section-head">
           <div>
             <h2>按年级选择学科</h2>
-            <p>年级覆盖小学到高中，先选年级再进入对应学科；内容还在陆续补齐的年级与学科会标注「筹备中」。</p>
+            <p>
+              年级覆盖小学到高中，先选年级再进入对应学科；内容还在陆续补齐的年级与学科会标注「筹备中」。
+              {user?.grade && grade === user.grade ? ` 当前已按你的年级（${user.grade}）筛选，可随时在右上角「更多」里修改年级。` : ''}
+            </p>
           </div>
           <span className="course-table-count">
             {gradeDemos.length} 节课程 · {gradeTopicCount} 个知识主题
@@ -298,7 +317,7 @@ export default function Home() {
         )}
 
         <div className="subject-grid">
-          {SUBJECTS.map((s) => {
+          {(grade === '全部' ? SUBJECTS : applicableSubjects(grade)).map((s) => {
             const allDemos = s.demos.map((id) => DEMOS[id]).filter(Boolean)
             const demos = grade === '全部' ? allDemos : allDemos.filter((d) => d.grade === grade)
             const grades = GRADE_ORDER.filter((g) => allDemos.some((d) => d.grade === g))
@@ -375,7 +394,7 @@ export default function Home() {
             <span className="feature-icon">⚗️</span>
             <div>
               <h3>自主实验工坊</h3>
-              <p>五大学科器材自由拖拽、自由连线，搭成什么样就看到什么样的结果。</p>
+              <p>多学科器材自由拖拽、自由连线，搭成什么样就看到什么样的结果。</p>
               <span className="feature-cta">进入工坊 →</span>
             </div>
           </Link>

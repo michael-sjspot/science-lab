@@ -35,6 +35,18 @@ export default function AdminUsers() {
   const [msg, setMsg] = useState('')
   const [roleBusy, setRoleBusy] = useState(0)
   const [banBusy, setBanBusy] = useState(0)
+  const [banTarget, setBanTarget] = useState(null)
+  const [banReason, setBanReason] = useState('')
+
+  const isManager = !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
+  const canToggleRole = (u) =>
+    isManager && !u.is_admin && !u.is_developer && !(user && u.id === user.id)
+  const canBanUser = (u) =>
+    isManager &&
+    !u.is_admin &&
+    !u.is_vice_admin &&
+    !u.is_developer &&
+    !(user && u.id === user.id)
 
   const load = useCallback(() => {
     if (!user) {
@@ -56,7 +68,8 @@ export default function AdminUsers() {
     return data.users.filter(
       (u) =>
         u.username.toLowerCase().includes(text) ||
-        (u.email || '').toLowerCase().includes(text),
+        (u.email || '').toLowerCase().includes(text) ||
+        (u.grade || '').toLowerCase().includes(text),
     )
   }, [data.users, q])
 
@@ -110,31 +123,50 @@ export default function AdminUsers() {
     }
   }
 
-  const toggleBan = async (u) => {
-    if (u.is_admin) return
-    let reason = ''
-    if (!u.is_banned) {
-      const input = window.prompt('封禁原因（可选，最多 100 字）', '')
-      if (input === null) return
-      reason = input.trim()
-      if (reason.length > 100) return notify('封禁原因最多 100 个字。')
+  const openBanDialog = (u) => {
+    if (!canBanUser(u)) {
+      if (u.is_developer) notify('开发者调试账号受保护，不能被封禁。')
+      else if (u.is_admin || u.is_vice_admin) notify('站长和副站长账号不能相互封禁。')
+      return
     }
+    if (u.is_banned) {
+      applyBan(u, false, '')
+      return
+    }
+    setBanReason('')
+    setBanTarget(u)
+  }
+
+  const applyBan = async (u, banned, reason) => {
     setBanBusy(u.id)
     try {
       const d = await api(`/api/admin/users/${u.id}/ban`, {
         method: 'PATCH',
-        body: { banned: !u.is_banned, reason },
+        body: { banned, reason },
       })
       setData((prev) => ({
         ...prev,
         users: prev.users.map((x) => (x.id === u.id ? { ...x, ...d.user } : x)),
       }))
-      notify(d.user.is_banned ? `已封禁 ${u.username}。` : `已解除 ${u.username} 的封禁。`)
+      notify(d.user.is_banned ? `已封禁 ${u.username}，对方会立即退出登录。` : `已解除 ${u.username} 的封禁。`)
+      setBanTarget(null)
+      setBanReason('')
     } catch (err) {
       notify(err.message)
+      setBanTarget(null)
     } finally {
       setBanBusy(0)
     }
+  }
+
+  const confirmBan = () => {
+    if (!banTarget) return
+    const reason = banReason.trim()
+    if (reason.length > 100) {
+      notify('封禁原因最多 100 个字。')
+      return
+    }
+    applyBan(banTarget, true, reason)
   }
 
   const copyEmails = async (emails) => {
@@ -149,10 +181,11 @@ export default function AdminUsers() {
 
   const exportCsv = () => {
     const rows = [
-      ['用户名', '邮箱', '注册时间', '最近在线', '帖子数', '实验数', '评论数'],
+      ['用户名', '邮箱', '年级', '注册时间', '最近在线', '帖子数', '实验数', '评论数'],
       ...filtered.map((u) => [
         u.username,
         u.email || '',
+        u.grade || '',
         formatTime(u.created_at),
         u.last_seen_at ? formatTime(u.last_seen_at) : '从未上线',
         u.post_count,
@@ -216,11 +249,17 @@ export default function AdminUsers() {
     <div className="page admin-page">
       <section className="page-head">
         <div>
-          <span className="eyebrow">站长工具</span>
-          <h1>通讯录</h1>
-          <p>所有注册用户的邮箱都在这里。可以复制、导出 CSV，或直接选中用户发站内信。</p>
+          <span className="eyebrow">管理后台</span>
+          <h1>用户与通讯录</h1>
+          <p>所有注册用户的邮箱、年级与在线状态都在这里。可以复制、导出 CSV、站内群发、任命副站长，或封禁普通账号（封禁后对方会立即退出登录）。</p>
         </div>
         <div className="page-head-actions">
+          <Link to="/admin" className="btn ghost small">
+            管理后台
+          </Link>
+          <Link to="/admin/help" className="btn ghost small">
+            帮助文档
+          </Link>
           <Link to={`/u/${encodeURIComponent(user.username)}`} className="btn ghost small">
             我的主页
           </Link>
@@ -247,7 +286,7 @@ export default function AdminUsers() {
           className="admin-search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="搜索用户名或邮箱"
+          placeholder="搜索用户名、邮箱或年级"
         />
         <div className="admin-actions">
           <button className="btn ghost small" onClick={toggleAll}>
@@ -289,6 +328,7 @@ export default function AdminUsers() {
                   />
                 </th>
                 <th>用户</th>
+                <th>年级</th>
                 <th>邮箱</th>
                 <th>注册时间</th>
                 <th>最近在线</th>
@@ -314,12 +354,16 @@ export default function AdminUsers() {
                     <div className="admin-user">
                       <span className="avatar tiny">{u.username.slice(0, 1).toUpperCase()}</span>
                       <Link to={`/u/${encodeURIComponent(u.username)}`}>{u.username}</Link>
-                      {u.is_admin && <span className="role-tag small">站长</span>}
-                      {!u.is_admin && u.is_vice_admin && <span className="role-tag small vice">副站长</span>}
+                      {u.is_developer && <span className="role-tag dev small">开发者</span>}
+                      {!u.is_developer && u.is_admin && <span className="role-tag small">站长</span>}
+                      {!u.is_developer && !u.is_admin && u.is_vice_admin && (
+                        <span className="role-tag small vice">副站长</span>
+                      )}
                       {u.is_banned && <span className="role-tag banned small">已封禁</span>}
                       {u.online && <span className="online-tag">在线</span>}
                     </div>
                   </td>
+                  <td>{u.grade || <span className="admin-missing">未设置</span>}</td>
                   <td>
                     {u.email ? (
                       <span className="admin-email">{u.email}</span>
@@ -332,10 +376,15 @@ export default function AdminUsers() {
                   <td className="num-col">{u.post_count}</td>
                   <td className="num-col">{u.experiment_count}</td>
                   <td>
-                    {u.is_admin ? (
-                      <span className="admin-missing">最高权限</span>
+                    {u.is_admin || u.is_developer ? (
+                      <span className="admin-missing">
+                        {u.is_developer ? '权限高于站长' : '最高权限'}
+                      </span>
+                    ) : !canToggleRole(u) ? (
+                      <span className="admin-missing">当前账号</span>
                     ) : (
                       <button
+                        type="button"
                         className="btn ghost small"
                         onClick={() => toggleVice(u)}
                         disabled={roleBusy === u.id}
@@ -345,23 +394,30 @@ export default function AdminUsers() {
                     )}
                   </td>
                   <td>
-                    {u.is_admin ? (
-                      <span className="admin-missing">最高权限</span>
-                    ) : (
+                    {canBanUser(u) ? (
                       <button
+                        type="button"
                         className={`btn ghost small${u.is_banned ? '' : ' danger'}`}
-                        onClick={() => toggleBan(u)}
+                        onClick={() => openBanDialog(u)}
                         disabled={banBusy === u.id}
                       >
                         {banBusy === u.id ? '处理中…' : u.is_banned ? '解除封禁' : '封禁账号'}
                       </button>
+                    ) : (
+                      <span className="admin-missing">
+                        {u.is_developer
+                          ? '开发者不可封禁'
+                          : u.is_admin || u.is_vice_admin
+                            ? '站长/副站长受保护'
+                            : '不能封禁自己'}
+                      </span>
                     )}
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="admin-empty">
+                  <td colSpan={10} className="admin-empty">
                     没有匹配的用户。
                   </td>
                 </tr>
@@ -372,8 +428,58 @@ export default function AdminUsers() {
       )}
 
       <p className="demo-footnote">
-        邮箱属于个人资料，只有站长能看到。「站内群发」会打开站内信箱，把选中的用户放进收件人，不会暴露彼此的邮箱地址。
+        邮箱属于个人资料，只有站长、副站长和开发者调试账号能看到。「站内群发」会打开站内信箱，把选中的用户放进收件人，不会暴露彼此的邮箱地址。站长与副站长不能相互封禁，开发者调试账号也不能被封禁。
       </p>
+
+      {banTarget && (
+        <div
+          className="confirm-backdrop"
+          role="presentation"
+          onClick={() => {
+            if (!banBusy) setBanTarget(null)
+          }}
+        >
+          <div
+            className="confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ban-dialog-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="ban-dialog-title">封禁 {banTarget.username}</h3>
+            <p>封禁后对方会立即退出登录，无法继续使用账号；随时可以解除封禁。</p>
+            <label className="ban-reason-field">
+              封禁原因（可选，最多 100 字）
+              <textarea
+                value={banReason}
+                onChange={(e) => setBanReason(e.target.value)}
+                placeholder="例如：多次发布违规内容"
+                rows={3}
+                maxLength={100}
+                autoFocus
+              />
+            </label>
+            <div className="confirm-actions">
+              <button
+                type="button"
+                className="btn ghost small"
+                disabled={banBusy}
+                onClick={() => setBanTarget(null)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="btn danger small"
+                disabled={banBusy}
+                onClick={confirmBan}
+              >
+                {banBusy ? '处理中…' : '确认封禁'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

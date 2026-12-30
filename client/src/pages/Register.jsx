@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import AuthShell from '../components/AuthShell.jsx'
+import { GRADE_ORDER } from '../data/grades.js'
 
 export default function Register() {
   const { register } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' })
+  const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '', grade: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -19,7 +20,7 @@ export default function Register() {
     }
     setBusy(true)
     try {
-      await register(form.username.trim(), form.password, form.email.trim())
+      await register(form.username.trim(), form.password, form.email.trim(), form.grade)
       navigate('/')
     } catch (err) {
       setError(err.message)
@@ -61,6 +62,21 @@ export default function Register() {
             autoComplete="email"
             maxLength={120}
           />
+        </label>
+        <label>
+          年级（选填，可随时修改）
+          <select
+            value={form.grade}
+            onChange={(e) => setForm({ ...form, grade: e.target.value })}
+            autoComplete="off"
+          >
+            <option value="">暂不选择</option>
+            {GRADE_ORDER.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           密码

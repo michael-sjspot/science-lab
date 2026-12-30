@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import { formatTime } from '../utils/time.js'
 import { notifyEconomy } from '../utils/economy.js'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 const SANDBOX_SUBJECT = {
   optics: '光学',
@@ -68,6 +69,7 @@ export default function PostDetail() {
   const [error, setError] = useState('')
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const load = () => {
     api(`/api/posts/${id}`)
@@ -115,12 +117,17 @@ export default function PostDetail() {
   }
 
   const removePost = async () => {
-    if (!window.confirm('确定删除这篇帖子吗？评论和点赞也会一起删除。')) return
+    setBusy(true)
+    setError('')
     try {
       await api(`/api/posts/${id}`, { method: 'DELETE' })
+      setDeleteOpen(false)
       navigate('/community')
     } catch (err) {
       setError(err.message)
+      setDeleteOpen(false)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -179,20 +186,20 @@ export default function PostDetail() {
               <strong>附带的实验配置</strong>
               <span>{configSummary(post.config)}</span>
             </div>
-            <button className="btn primary small" onClick={reproduce}>
+            <button type="button" className="btn primary small" onClick={reproduce}>
               在工坊复现
             </button>
           </div>
         )}
 
         <div className="post-actions">
-          <button className={`like-btn large ${post.liked ? 'liked' : ''}`} onClick={toggleLike}>
+          <button type="button" className={`like-btn large ${post.liked ? 'liked' : ''}`} onClick={toggleLike}>
             <span className="like-icon">{post.liked ? '♥' : '♡'}</span>
             {post.like_count} 赞
           </button>
           <span className="comment-count">💬 {comments.length} 条评论</span>
           {user && user.username === post.username && (
-            <button className="btn ghost small danger" onClick={removePost}>
+            <button type="button" className="btn ghost small danger" onClick={() => setDeleteOpen(true)}>
               删除帖子
             </button>
           )}
@@ -230,7 +237,7 @@ export default function PostDetail() {
               rows={3}
               maxLength={1000}
             />
-            <button className="btn primary small" disabled={busy || !comment.trim()}>
+            <button type="submit" className="btn primary small" disabled={busy || !comment.trim()}>
               发表评论
             </button>
           </form>
@@ -240,6 +247,19 @@ export default function PostDetail() {
           </p>
         )}
       </section>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title="删除帖子"
+        message="确定删除这篇帖子吗？评论和点赞也会一起删除。"
+        confirmText="删除"
+        danger
+        busy={busy}
+        onConfirm={removePost}
+        onCancel={() => {
+          if (!busy) setDeleteOpen(false)
+        }}
+      />
     </div>
   )
 }

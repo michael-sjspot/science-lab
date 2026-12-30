@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import { formatTime } from '../utils/time.js'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 
 const EMPTY_FORM = { title: '', body: '', pinned: false }
 
@@ -17,6 +18,7 @@ export default function Announcements() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [editId, setEditId] = useState(null)
   const [editForm, setEditForm] = useState(EMPTY_FORM)
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -104,18 +106,20 @@ export default function Announcements() {
     }
   }
 
-  async function remove(id) {
-    if (!window.confirm('确定删除这条公告吗？')) return
+  async function confirmRemove() {
+    const target = pendingDelete
+    if (!target) return
     setMsg('')
     setError('')
     setBusy(true)
     try {
-      await api(`/api/announcements/${id}`, { method: 'DELETE' })
+      await api(`/api/announcements/${target.id}`, { method: 'DELETE' })
       setData((prev) => ({
         ...prev,
-        announcements: prev.announcements.filter((a) => a.id !== id),
+        announcements: prev.announcements.filter((a) => a.id !== target.id),
       }))
       setMsg('公告已删除')
+      setPendingDelete(null)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -175,7 +179,7 @@ export default function Announcements() {
               />
               置顶并在首页展示
             </label>
-            <button className="btn primary small" disabled={busy}>
+            <button type="submit" className="btn primary small" disabled={busy}>
               {busy ? '发布中…' : '发布公告'}
             </button>
           </div>
@@ -232,13 +236,14 @@ export default function Announcements() {
                   </label>
                   <div className="panel-actions">
                     <button
+                      type="button"
                       className="btn primary small"
                       onClick={() => saveEdit(a.id)}
                       disabled={busy}
                     >
                       保存
                     </button>
-                    <button className="btn ghost small" onClick={() => setEditId(null)}>
+                    <button type="button" className="btn ghost small" onClick={() => setEditId(null)}>
                       取消
                     </button>
                   </div>
@@ -258,10 +263,11 @@ export default function Announcements() {
                     <span>{a.author ? `发布者：${a.author}` : '发布者：站长'}</span>
                     {isAdmin && (
                       <div className="announcement-actions">
-                        <button className="btn ghost small" onClick={() => startEdit(a)}>
+                        <button type="button" className="btn ghost small" onClick={() => startEdit(a)}>
                           编辑
                         </button>
                         <button
+                          type="button"
                           className="btn ghost small"
                           onClick={() => toggle(a.id, { pinned: !a.pinned })}
                           disabled={busy}
@@ -269,6 +275,7 @@ export default function Announcements() {
                           {a.pinned ? '取消置顶' : '置顶'}
                         </button>
                         <button
+                          type="button"
                           className="btn ghost small"
                           onClick={() => toggle(a.id, { active: !a.active })}
                           disabled={busy}
@@ -276,8 +283,9 @@ export default function Announcements() {
                           {a.active ? '隐藏' : '重新展示'}
                         </button>
                         <button
+                          type="button"
                           className="btn ghost small danger"
-                          onClick={() => remove(a.id)}
+                          onClick={() => setPendingDelete(a)}
                           disabled={busy}
                         >
                           删除
@@ -291,6 +299,19 @@ export default function Announcements() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        title="删除公告"
+        message={pendingDelete ? `确定删除公告「${pendingDelete.title}」吗？删除后无法恢复。` : ''}
+        confirmText="删除"
+        danger
+        busy={busy}
+        onConfirm={confirmRemove}
+        onCancel={() => {
+          if (!busy) setPendingDelete(null)
+        }}
+      />
     </div>
   )
 }
