@@ -120,6 +120,7 @@ export default function Community() {
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             placeholder="标题，例如：用两片凸透镜做望远镜"
             maxLength={60}
+            enterKeyHint="next"
             required
           />
           <textarea
@@ -128,6 +129,7 @@ export default function Community() {
             placeholder="写下你的实验过程、数据和结论…"
             rows={6}
             maxLength={5000}
+            enterKeyHint="enter"
             required
           />
           <div className="panel-actions">

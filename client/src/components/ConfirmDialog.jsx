@@ -1,4 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { isImeComposing, runOnEscape, useScrollLock } from '../utils/compat.js'
 
 // 站内确认弹窗：替代浏览器原生 window.confirm，所有屏幕尺寸下都能正常点击。
 export default function ConfirmDialog({
@@ -12,18 +14,34 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }) {
+  const dialogRef = useRef(null)
+
+  useScrollLock(open)
+
   useEffect(() => {
     if (!open) return undefined
+    const previous = document.activeElement
+    const dialog = dialogRef.current
+    if (dialog && typeof dialog.focus === 'function') dialog.focus()
     const onKeyDown = (event) => {
-      if (event.key === 'Escape' && !busy) onCancel?.()
+      if (isImeComposing(event)) return
+      runOnEscape(event, () => {
+        if (!busy) onCancel?.()
+      })
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
+        previous.focus()
+      }
+    }
   }, [open, busy, onCancel])
 
   if (!open) return null
 
-  return (
+  // Portal 到 body：避免页面动画/变换产生的包含块让 fixed 遮罩层偏移到页面顶部。
+  return createPortal(
     <div
       className="confirm-backdrop"
       role="presentation"
@@ -32,11 +50,13 @@ export default function ConfirmDialog({
       }}
     >
       <div
+        ref={dialogRef}
         className="confirm-dialog"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
         <h3 id="confirm-dialog-title">{title}</h3>
@@ -55,6 +75,7 @@ export default function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

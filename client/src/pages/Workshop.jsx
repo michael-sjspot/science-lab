@@ -2738,14 +2738,21 @@ export default function Workshop() {
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="怎么称呼你？"
                     maxLength={20}
+                    enterKeyHint="next"
                     required
                   />
                   <input
                     type="email"
+                    inputMode="email"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="联系邮箱"
                     maxLength={120}
+                    enterKeyHint="next"
                     required
                   />
                 </>
@@ -2760,6 +2767,7 @@ export default function Workshop() {
                 onChange={(e) => setContactSubject(e.target.value)}
                 placeholder="主题：例如电学连线接不上"
                 maxLength={80}
+                enterKeyHint="next"
                 required
               />
               <textarea
@@ -2768,6 +2776,7 @@ export default function Workshop() {
                 placeholder="描述你卡在哪一步、放了哪些器材…"
                 rows={4}
                 maxLength={3000}
+                enterKeyHint="enter"
                 required
               />
               {contactError && <p className="form-hint error-hint">{contactError}</p>}
@@ -2811,6 +2820,7 @@ export default function Workshop() {
                   onChange={(e) => setExpName(e.target.value)}
                   placeholder={`例如：${subjectDef.name}自由搭建`}
                   maxLength={40}
+                  enterKeyHint="done"
                 />
                 <button className="btn primary small" onClick={saveExperiment} disabled={busy}>
                   保存
@@ -2850,6 +2860,7 @@ export default function Workshop() {
             onChange={(e) => setShareTitle(e.target.value)}
             placeholder="帖子标题（2-60 字）"
             maxLength={60}
+            enterKeyHint="next"
           />
           <textarea
             value={shareBody}
@@ -2857,6 +2868,7 @@ export default function Workshop() {
             placeholder="说说你搭了什么，观察到了什么…"
             rows={4}
             maxLength={5000}
+            enterKeyHint="enter"
           />
           <div className="panel-actions">
             <button className="btn primary small" onClick={shareToCommunity} disabled={busy}>

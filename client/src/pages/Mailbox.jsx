@@ -191,6 +191,11 @@ export default function Mailbox() {
               onChange={(e) => setTo(e.target.value)}
               placeholder="例如：蜃景，或 蜃景,alice"
               maxLength={300}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="next"
             />
           </label>
           <label className="mail-field">
@@ -200,6 +205,7 @@ export default function Mailbox() {
               onChange={(e) => setSubject(e.target.value)}
               placeholder="这封信是关于什么的？"
               maxLength={80}
+              enterKeyHint="next"
             />
           </label>
           <label className="mail-field">
@@ -210,6 +216,7 @@ export default function Mailbox() {
               placeholder="写下你想说的话…"
               rows={8}
               maxLength={3000}
+              enterKeyHint="enter"
             />
           </label>
           <div className="panel-actions">

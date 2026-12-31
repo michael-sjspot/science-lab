@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLive } from '../live/LiveContext.jsx'
@@ -7,6 +8,9 @@ import { SUBJECTS, subjectsForGrade } from '../data/subjects.js'
 import { GRADE_ORDER } from '../data/grades.js'
 import { SITE_VERSION } from '../version.js'
 import { describeRewards } from '../utils/economy.js'
+import { runOnEscape, subscribeMedia, useScrollLock } from '../utils/compat.js'
+import Icon, { LogoMark } from './ui/Icon.jsx'
+
 export default function Layout() {
   const { user, logout, updateUser } = useAuth()
   const isManager = !!(user && (user.is_admin || user.is_vice_admin || user.is_developer))
@@ -188,7 +192,7 @@ export default function Layout() {
       if (moreRef.current && !moreRef.current.contains(event.target)) setMoreOpen(false)
     }
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setMoreOpen(false)
+      runOnEscape(event, () => setMoreOpen(false))
     }
     document.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('keydown', onKeyDown)
@@ -202,47 +206,47 @@ export default function Layout() {
     if (menuOpen) setMoreOpen(false)
   }, [menuOpen])
 
+  // 移动端抽屉与奖励弹窗打开时锁定背后页面滚动，关闭后恢复原滚动位置。
+  useScrollLock(menuOpen)
+  useScrollLock(!!rewardModal)
+
   useEffect(() => {
-    if (!menuOpen) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (!menuOpen) return undefined
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setMenuOpen(false)
+      runOnEscape(event, () => setMenuOpen(false))
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previous
-      window.removeEventListener('keydown', onKeyDown)
-    }
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [menuOpen])
 
   useEffect(() => {
-    const coarse = window.matchMedia('(pointer: coarse)')
-    const apply = () => {
-      document.documentElement.dataset.pointer = coarse.matches ? 'coarse' : 'fine'
+    if (!rewardModal) return undefined
+    const onKeyDown = (event) => {
+      runOnEscape(event, () => setRewardModal(null))
     }
-    apply()
-    coarse.addEventListener('change', apply)
-    return () => coarse.removeEventListener('change', apply)
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [rewardModal])
+
+  useEffect(() => {
+    return subscribeMedia('(pointer: coarse)', (matches) => {
+      document.documentElement.dataset.pointer = matches ? 'coarse' : 'fine'
+    })
   }, [])
 
   useEffect(() => {
-    const narrow = window.matchMedia('(max-width: 860px)')
-    const apply = () => {
-      document.documentElement.dataset.layout = narrow.matches ? 'compact' : 'wide'
-      if (!narrow.matches) setMenuOpen(false)
-    }
-    apply()
-    narrow.addEventListener('change', apply)
-    return () => narrow.removeEventListener('change', apply)
+    return subscribeMedia('(max-width: 860px)', (matches) => {
+      document.documentElement.dataset.layout = matches ? 'compact' : 'wide'
+      if (!matches) setMenuOpen(false)
+    })
   }, [])
 
   return (
     <div className={`app-shell${isChatRoute ? ' chat-route' : ''}`}>
       <header className={`site-header${menuOpen ? ' menu-open' : ''}`}>
-        <Link to="/" className="brand" onClick={closeMenu}>
-          <span className="brand-mark">知理</span>
-          <span className="brand-text">实验室</span>
+        <Link to="/" className="brand" onClick={closeMenu} aria-label="知理实验室首页">
+          <LogoMark className="brand-logo" size={36} />
+          <span className="brand-text">知理实验室</span>
         </Link>
 
         <button
@@ -267,7 +271,7 @@ export default function Layout() {
           }}
         >
           <button type="button" className="nav-close" aria-label="关闭菜单" onClick={closeMenu}>
-            ×
+            <Icon name="close" size={20} />
           </button>
           {navSubjects.map((s) => (
             <NavLink
@@ -391,14 +395,14 @@ export default function Layout() {
             <div className="user-box">
               <div className="header-icons header-hide-sm">
                 <Link to="/announcements" className="icon-btn" title="公告" aria-label="公告">
-                  <span aria-hidden="true">📣</span>
+                  <Icon name="megaphone" size={18} />
                 </Link>
                 <Link to="/mail" className="icon-btn" title="站内信箱 / 私信" aria-label="站内信箱">
-                  <span aria-hidden="true">✉️</span>
+                  <Icon name="mail" size={18} />
                   {unread > 0 && <span className="nav-badge">{unread > 99 ? '99+' : unread}</span>}
                 </Link>
                 <Link to="/friends" className="icon-btn" title="好友与联机" aria-label="好友">
-                  <span aria-hidden="true">👥</span>
+                  <Icon name="users" size={18} />
                   {onlineCount > 0 && <span className="icon-online-dot" aria-hidden="true" />}
                   {pending > 0 && <span className="nav-badge">{pending > 9 ? '9+' : pending}</span>}
                   {chatUnread > 0 && <span className="nav-badge chat-badge">{chatUnread > 9 ? '9+' : chatUnread}</span>}
@@ -446,41 +450,41 @@ export default function Layout() {
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((value) => !value)}
             >
-              更多 <span className="more-caret" aria-hidden="true">▾</span>
+              更多 <Icon name="chevronDown" size={14} className="more-caret" />
             </button>
             {moreOpen && (
               <div className="more-dropdown" role="menu" onClick={() => setMoreOpen(false)}>
                 <div className="more-group">
                   <span className="more-label">学习与发现</span>
                   <Link to="/workshop" className="more-item" role="menuitem">
-                    <span aria-hidden="true">⚗️</span> 工坊
+                    <span className="more-icon" aria-hidden="true"><Icon name="flask" size={17} /></span> 工坊
                   </Link>
                   <Link to="/practice" className="more-item" role="menuitem">
-                    <span aria-hidden="true">✏️</span> 练习
+                    <span className="more-icon" aria-hidden="true"><Icon name="pen" size={17} /></span> 练习
                   </Link>
                   <Link to="/exams" className="more-item" role="menuitem">
-                    <span aria-hidden="true">📝</span> 试卷中心
+                    <span className="more-icon" aria-hidden="true"><Icon name="clipboard" size={17} /></span> 试卷中心
                   </Link>
                   <Link to="/community" className="more-item" role="menuitem">
-                    <span aria-hidden="true">💬</span> 社区
+                    <span className="more-icon" aria-hidden="true"><Icon name="message" size={17} /></span> 社区
                   </Link>
                   <Link to="/game" className="more-item" role="menuitem">
-                    <span aria-hidden="true">🎮</span> 知识闯关
+                    <span className="more-icon" aria-hidden="true"><Icon name="gamepad" size={17} /></span> 知识闯关
                   </Link>
                   <Link to="/textbooks" className="more-item" role="menuitem">
-                    <span aria-hidden="true">📚</span> 教材中心
+                    <span className="more-icon" aria-hidden="true"><Icon name="book" size={17} /></span> 教材中心
                   </Link>
                   <Link to="/chinese-words" className="more-item" role="menuitem">
-                    <span aria-hidden="true">✍️</span> 语文识字与生字词
+                    <span className="more-icon" aria-hidden="true"><Icon name="pen" size={17} /></span> 语文识字与生字词
                   </Link>
                   <Link to="/announcements" className="more-item" role="menuitem">
-                    <span aria-hidden="true">📣</span> 公告
+                    <span className="more-icon" aria-hidden="true"><Icon name="megaphone" size={17} /></span> 公告
                   </Link>
                   <Link to="/badges" className="more-item" role="menuitem">
-                    <span aria-hidden="true">🏅</span> 勋章
+                    <span className="more-icon" aria-hidden="true"><Icon name="trophy" size={17} /></span> 勋章
                   </Link>
                   <Link to="/contact" className="more-item" role="menuitem">
-                    <span aria-hidden="true">📮</span> 反馈建议
+                    <span className="more-icon" aria-hidden="true"><Icon name="send" size={17} /></span> 反馈建议
                   </Link>
                 </div>
                 {user && (
@@ -491,20 +495,20 @@ export default function Layout() {
                       className="more-item"
                       role="menuitem"
                     >
-                      <span aria-hidden="true">👤</span> 我的主页
+                      <span className="more-icon" aria-hidden="true"><Icon name="user" size={17} /></span> 我的主页
                     </Link>
                     <Link to="/mail" className="more-item" role="menuitem">
-                      <span aria-hidden="true">✉️</span> 我的信箱
+                      <span className="more-icon" aria-hidden="true"><Icon name="mail" size={17} /></span> 我的信箱
                       {unread > 0 && <span className="more-badge">{unread > 99 ? '99+' : unread}</span>}
                     </Link>
                     <Link to="/friends" className="more-item" role="menuitem">
-                      <span aria-hidden="true">👥</span> 好友
+                      <span className="more-icon" aria-hidden="true"><Icon name="users" size={17} /></span> 好友
                     </Link>
                     <Link to="/shop" className="more-item" role="menuitem">
-                      <span aria-hidden="true">🪙</span> 商店
+                      <span className="more-icon" aria-hidden="true"><Icon name="store" size={17} /></span> 商店
                     </Link>
                     <Link to="/inventory" className="more-item" role="menuitem">
-                      <span aria-hidden="true">🎒</span> 背包
+                      <span className="more-icon" aria-hidden="true"><Icon name="bag" size={17} /></span> 背包
                     </Link>
                     <label className="grade-select-inline" onClick={(e) => e.stopPropagation()}>
                       我的年级
@@ -527,19 +531,19 @@ export default function Layout() {
                   <div className="more-group">
                     <span className="more-label">管理后台</span>
                     <Link to="/admin" className="more-item" role="menuitem">
-                      <span aria-hidden="true">🧭</span> 管理后台
+                      <span className="more-icon" aria-hidden="true"><Icon name="shield" size={17} /></span> 管理后台
                     </Link>
                     <Link to="/admin/help" className="more-item" role="menuitem">
-                      <span aria-hidden="true">📖</span> 帮助文档
+                      <span className="more-icon" aria-hidden="true"><Icon name="book" size={17} /></span> 帮助文档
                     </Link>
                     <Link to="/admin/users" className="more-item" role="menuitem">
-                      <span aria-hidden="true">📒</span> 通讯录
+                      <span className="more-icon" aria-hidden="true"><Icon name="user" size={17} /></span> 通讯录
                     </Link>
                     <Link to="/admin/rewards" className="more-item" role="menuitem">
-                      <span aria-hidden="true">⚙️</span> 奖励设置
+                      <span className="more-icon" aria-hidden="true"><Icon name="gear" size={17} /></span> 奖励设置
                     </Link>
                     <Link to="/admin/badges" className="more-item" role="menuitem">
-                      <span aria-hidden="true">🏆</span> 勋章管理
+                      <span className="more-icon" aria-hidden="true"><Icon name="trophy" size={17} /></span> 勋章管理
                     </Link>
                   </div>
                 )}
@@ -552,10 +556,10 @@ export default function Layout() {
                 ) : (
                   <div className="more-group">
                     <Link to="/login" className="more-item" role="menuitem">
-                      <span aria-hidden="true">🔑</span> 登录
+                      <span className="more-icon" aria-hidden="true"><Icon name="key" size={17} /></span> 登录
                     </Link>
                     <Link to="/register" className="more-item" role="menuitem">
-                      <span aria-hidden="true">✨</span> 注册
+                      <span className="more-icon" aria-hidden="true"><Icon name="sparkles" size={17} /></span> 注册
                     </Link>
                   </div>
                 )}
@@ -573,7 +577,8 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      {rewardModal && (
+      {rewardModal &&
+        createPortal(
         <div
           className="reward-modal-backdrop"
           role="presentation"
@@ -587,7 +592,10 @@ export default function Layout() {
             onClick={(e) => e.stopPropagation()}
           >
             <span className="reward-modal-icon" aria-hidden="true">
-              {rewardModal.levelUp ? '🎉' : rewardModal.badges?.length && !rewardModal.exp ? '🏅' : '✨'}
+              <Icon
+                name={rewardModal.levelUp ? 'sparkles' : rewardModal.badges?.length && !rewardModal.exp ? 'trophy' : 'gift'}
+                size={34}
+              />
             </span>
             <h3 id="reward-modal-title">
               {rewardModal.levelUp
@@ -632,8 +640,9 @@ export default function Layout() {
               知道了
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body,
+        )}
 
       {toast && (
         <div className="live-toast" role="status">

@@ -381,6 +381,7 @@ export default function Profile() {
               placeholder="例如：喜欢光学，正在攒一套自己的实验台。"
               rows={3}
               maxLength={200}
+              enterKeyHint="enter"
             />
           </label>
           <div className="panel-actions">
@@ -467,6 +468,7 @@ export default function Profile() {
               onChange={(e) => setBanReason(e.target.value)}
               placeholder="例如：多次发布违规内容"
               maxLength={100}
+              enterKeyHint="done"
             />
           </label>
           <div className="panel-actions">

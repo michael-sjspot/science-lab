@@ -14,6 +14,7 @@ export default function Register() {
 
   async function onSubmit(e) {
     e.preventDefault()
+    if (busy) return
     setError('')
     if (form.password !== form.confirm) {
       setError('两次输入的密码不一致')
@@ -49,6 +50,7 @@ export default function Register() {
             placeholder="2-20 个字符"
             minLength={2}
             maxLength={20}
+            enterKeyHint="next"
             required
           />
         </label>
@@ -60,6 +62,7 @@ export default function Register() {
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="没有邮箱可以留空"
             maxLength={120}
+            enterKeyHint="next"
           />
         </label>
         <label>
@@ -85,6 +88,7 @@ export default function Register() {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="至少 6 位"
             minLength={6}
+            enterKeyHint="next"
             required
           />
         </label>
@@ -95,6 +99,7 @@ export default function Register() {
             value={form.confirm}
             onChange={(e) => setForm({ ...form, confirm: e.target.value })}
             placeholder="再输入一次"
+            enterKeyHint="go"
             required
           />
         </label>

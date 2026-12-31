@@ -4,6 +4,8 @@ import { api } from '../api.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useLive } from '../live/LiveContext.jsx'
 import { formatTime } from '../utils/time.js'
+import Icon from '../components/ui/Icon.jsx'
+import { isImeComposing } from '../utils/compat.js'
 
 export default function Chat() {
   const { username } = useParams()
@@ -18,6 +20,7 @@ export default function Chat() {
   const [error, setError] = useState('')
   const [sendError, setSendError] = useState('')
   const listRef = useRef(null)
+  const composingRef = useRef(false)
 
   useEffect(() => {
     if (!user?.id || !friendName) {
@@ -77,9 +80,23 @@ export default function Chat() {
     if (el) el.scrollTop = el.scrollHeight
   }, [messages, loading])
 
+  // 软键盘弹出/收起会改变可视高度，保持最新消息始终在输入栏上方可见。
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return undefined
+    const keepBottom = () => {
+      const el = listRef.current
+      if (el) el.scrollTop = el.scrollHeight
+    }
+    vv.addEventListener('resize', keepBottom)
+    return () => vv.removeEventListener('resize', keepBottom)
+  }, [])
+
   const send = useCallback(
     async (event) => {
       event.preventDefault()
+      // 中文输入法选词回车不应发送未完成的消息。
+      if (composingRef.current) return
       const body = text.trim()
       if (!body || sending) return
       setSending(true)
@@ -198,11 +215,32 @@ export default function Chat() {
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
+          onCompositionStart={() => {
+            composingRef.current = true
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.shiftKey) return
+            // 输入法选词回车交给系统处理，不发送未完成内容。
+            if (isImeComposing(event) || composingRef.current) return
+            event.preventDefault()
+            send(event)
+          }}
           placeholder={`给 ${friendName} 发消息…`}
           maxLength={1000}
           autoFocus
+          name="chat-message"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          enterKeyHint="send"
+          inputMode="text"
+          aria-label="输入聊天消息"
         />
         <button type="submit" className="btn primary small" disabled={sending || !text.trim()}>
+          <Icon name="send" size={15} />
           {sending ? '发送中…' : '发送'}
         </button>
       </form>

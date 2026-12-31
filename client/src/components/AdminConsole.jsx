@@ -426,6 +426,8 @@ export default function AdminConsole({ user }) {
   }
 
   function onKeyDown(event) {
+    // 输入法组合期间方向键、Tab 属于输入法操作，不触发指令历史和补全。
+    if (event.isComposing || event.keyCode === 229 || event.which === 229) return
     if (event.key === 'ArrowUp') {
       if (!history.length) return
       event.preventDefault()
@@ -501,6 +503,8 @@ export default function AdminConsole({ user }) {
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
+          enterKeyHint="send"
+          inputMode="text"
           aria-label="指令输入框"
         />
         <button type="submit" className="btn primary small" disabled={busy || !value.trim()}>

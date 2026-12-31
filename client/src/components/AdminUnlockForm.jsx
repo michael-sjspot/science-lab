@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api } from '../api.js'
 import { setAdminSession } from '../adminSession.js'
 import NoAutofillInput from './NoAutofillInput.jsx'
+import { runOnEscape, useScrollLock } from '../utils/compat.js'
 
 // 共享的后台密码验证表单：进入后台页面与在个人主页执行管理操作时都会用到。
 export function AdminUnlockForm({
@@ -24,6 +26,7 @@ export function AdminUnlockForm({
 
   async function submit(event) {
     event.preventDefault()
+    if (busy) return
     if (!password) {
       setError('请输入登录密码')
       return
@@ -60,6 +63,7 @@ export function AdminUnlockForm({
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder="请输入当前账号的登录密码"
+          enterKeyHint="go"
           required
         />
       </label>
@@ -93,15 +97,17 @@ export function AdminUnlockDialog({
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onCancel?.()
+      runOnEscape(event, () => onCancel?.())
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onCancel])
 
+  useScrollLock(!!user)
+
   if (!user) return null
 
-  return (
+  return createPortal(
     <div
       className="confirm-backdrop"
       role="presentation"
@@ -112,6 +118,7 @@ export function AdminUnlockDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-unlock-dialog-title"
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
         <h3 id="admin-unlock-dialog-title">{title}</h3>
@@ -129,6 +136,7 @@ export function AdminUnlockDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

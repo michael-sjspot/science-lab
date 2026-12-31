@@ -20,6 +20,7 @@ import {
 } from '../data/chineseLiteracy.js'
 import { notifyNewBadges } from '../utils/badges.js'
 import { describeRewards, notifyEconomy } from '../utils/economy.js'
+import Icon from '../components/ui/Icon.jsx'
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 const QUIZ_SIZE = 10
@@ -343,7 +344,7 @@ export default function ChineseWords() {
 
         {newBadges.length > 0 && (
           <section className="practice-new-badges">
-            <h3>🎉 解锁新勋章</h3>
+            <h3><Icon name="trophy" size={18} /> 解锁新勋章</h3>
             <div className="badge-mini-row">
               {newBadges.map((b) => (
                 <Link to="/badges" key={b.id} className={`badge-mini tier-${b.tier}`}>
@@ -413,7 +414,7 @@ export default function ChineseWords() {
 
         <header className="practice-run-head">
           <div>
-            <span className="chip cw-chip">{mode === 'literacy' ? '🈶 识字练习' : '✍️ 语文生字词'}</span>
+            <span className="chip cw-chip">{mode === 'literacy' ? '识字练习' : '语文生字词'}</span>
             <h1>{question.typeLabel}专项</h1>
             <p>
               {grade === '全部' ? (mode === 'literacy' ? '一至六年级' : '六、七年级') : grade}重点
@@ -449,7 +450,7 @@ export default function ChineseWords() {
                 onClick={() => speakText(question.word)}
                 title="听一听这个词语的读音"
               >
-                🔊 听读音
+                <Icon name="volume" size={16} /> 听读音
               </button>
             ) : null}
           </h2>
@@ -497,7 +498,7 @@ export default function ChineseWords() {
                     className="cw-speak-btn"
                     onClick={() => speakText(`${question.word}，${question.pinyin}`)}
                   >
-                    🔊 朗读
+                    <Icon name="volume" size={15} /> 朗读
                   </button>
                 </div>
                 <p>{question.meaning}</p>
@@ -547,7 +548,7 @@ export default function ChineseWords() {
 
       <section className="cw-hero">
         <div className="cw-hero-copy">
-          <span className="eyebrow">✍️ 语文专项练习</span>
+          <span className="eyebrow"><Icon name="pen" size={14} /> 语文专项练习</span>
           <h1>语文识字与生字词</h1>
           <p>
             小学一至六年级的识字卡按语文课文一一对应：每个生字都有拼音、部首、笔画、结构、组词和识字提示，可以听标准读音、练习看拼音选字、选读音、数笔画、找部首、辨结构和组词选字。词语练习覆盖六、七年级重点字词，带拼音、释义和易错提示。
@@ -581,7 +582,7 @@ export default function ChineseWords() {
           className={`cw-mode-tab${mode === 'literacy' ? ' active' : ''}`}
           onClick={() => switchMode('literacy')}
         >
-          🈶 识字学习
+          <span className="cw-mode-title"><Icon name="book" size={18} /> 识字学习</span>
           <small>一至六年级 · {literacyStats().chars} 个生字</small>
         </button>
         <button
@@ -591,7 +592,7 @@ export default function ChineseWords() {
           className={`cw-mode-tab${mode === 'words' ? ' active' : ''}`}
           onClick={() => switchMode('words')}
         >
-          ✍️ 词语练习
+          <span className="cw-mode-title"><Icon name="pen" size={18} /> 词语练习</span>
           <small>六、七年级 · {wordStats().words} 个词语</small>
         </button>
       </div>
@@ -755,7 +756,7 @@ export default function ChineseWords() {
               disabled={wordCount < 4}
               onClick={() => startQuiz()}
             >
-              ▶ 开始{isLiteracy ? '识字' : '生字词'}练习（{QUIZ_SIZE} 题）
+              <Icon name="play" size={15} /> 开始{isLiteracy ? '识字' : '生字词'}练习（{QUIZ_SIZE} 题）
             </button>
           </div>
         </div>
@@ -774,7 +775,7 @@ export default function ChineseWords() {
               : unitId !== 'all'
                 ? ` · ${words[0]?.unitName || ''}`
                 : '的全部重点字词'}
-            ，点击 🔊 可以听标准读音。
+            ，点击朗读按钮可以听标准读音。
           </p>
         </div>
         {words.length === 0 ? (
@@ -798,7 +799,7 @@ export default function ChineseWords() {
                         onClick={() => speakText(`${item.char}，${item.pinyin}`)}
                         aria-label={`朗读 ${item.char}`}
                       >
-                        🔊
+                        <Icon name="volume" size={16} />
                       </button>
                     </div>
                     <div className="cw-char-meta">
@@ -829,7 +830,7 @@ export default function ChineseWords() {
                         onClick={() => speakText(`${item.word}，${item.pinyin}`)}
                         aria-label={`朗读 ${item.word}`}
                       >
-                        🔊
+                        <Icon name="volume" size={16} />
                       </button>
                     </div>
                     <p className="cw-meaning">{item.meaning}</p>

@@ -336,10 +336,17 @@ export default function Friends() {
         <h3>添加好友</h3>
         <form className="search-form" onSubmit={doSearch}>
           <input
+            type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="输入对方的用户名，例如：蜃景"
             maxLength={30}
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-label="搜索用户名"
           />
           <button type="submit" className="btn primary small" disabled={busy}>
             搜索

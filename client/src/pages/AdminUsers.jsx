@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import { formatTime } from '../utils/time.js'
+import { runOnEscape, useScrollLock } from '../utils/compat.js'
 
 function csvCell(value) {
   const text = String(value ?? '')
@@ -61,6 +63,19 @@ export default function AdminUsers() {
   }, [user])
 
   useEffect(load, [load])
+
+  useScrollLock(!!banTarget)
+
+  useEffect(() => {
+    if (!banTarget) return undefined
+    const onKeyDown = (event) => {
+      runOnEscape(event, () => {
+        if (!banBusy) setBanTarget(null)
+      })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [banTarget, banBusy])
 
   const filtered = useMemo(() => {
     const text = q.trim().toLowerCase()
@@ -284,9 +299,16 @@ export default function AdminUsers() {
       <div className="admin-toolbar">
         <input
           className="admin-search"
+          type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="搜索用户名、邮箱或年级"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-label="搜索用户"
         />
         <div className="admin-actions">
           <button className="btn ghost small" onClick={toggleAll}>
@@ -431,7 +453,8 @@ export default function AdminUsers() {
         邮箱属于个人资料，只有站长、副站长和开发者调试账号能看到。「站内群发」会打开站内信箱，把选中的用户放进收件人，不会暴露彼此的邮箱地址。站长与副站长不能相互封禁，开发者调试账号也不能被封禁。
       </p>
 
-      {banTarget && (
+      {banTarget &&
+        createPortal(
         <div
           className="confirm-backdrop"
           role="presentation"
@@ -456,6 +479,7 @@ export default function AdminUsers() {
                 placeholder="例如：多次发布违规内容"
                 rows={3}
                 maxLength={100}
+                enterKeyHint="enter"
                 autoFocus
               />
             </label>
@@ -478,8 +502,9 @@ export default function AdminUsers() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body,
+        )}
     </div>
   )
 }

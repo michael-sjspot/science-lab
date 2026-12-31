@@ -13,6 +13,7 @@ export default function Login() {
 
   async function onSubmit(e) {
     e.preventDefault()
+    if (busy) return
     setError('')
     setBusy(true)
     try {
@@ -42,6 +43,7 @@ export default function Login() {
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value })}
             placeholder="请输入用户名"
+            enterKeyHint="next"
             required
           />
         </label>
@@ -52,6 +54,7 @@ export default function Login() {
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="请输入密码"
+            enterKeyHint="go"
             required
           />
         </label>

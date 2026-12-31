@@ -106,6 +106,7 @@ export default function Contact() {
                       onChange={(e) => setName(e.target.value)}
                       placeholder="怎么称呼你？"
                       maxLength={20}
+                      enterKeyHint="next"
                       required
                     />
                   </label>
@@ -113,10 +114,16 @@ export default function Contact() {
                     <span>联系邮箱</span>
                     <input
                       type="email"
+                      inputMode="email"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="方便站长回复你"
                       maxLength={120}
+                      enterKeyHint="next"
                       required
                     />
                   </label>
@@ -135,6 +142,7 @@ export default function Contact() {
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="一句话说明来意"
                   maxLength={80}
+                  enterKeyHint="next"
                   required
                 />
               </label>
@@ -146,6 +154,7 @@ export default function Contact() {
                   placeholder="写下你想说的话…"
                   rows={8}
                   maxLength={3000}
+                  enterKeyHint="enter"
                   required
                 />
               </label>

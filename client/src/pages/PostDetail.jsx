@@ -245,6 +245,7 @@ export default function PostDetail() {
               placeholder="写下你的评论…"
               rows={3}
               maxLength={1000}
+              enterKeyHint="enter"
             />
             <button type="submit" className="btn primary small" disabled={busy || !comment.trim()}>
               发表评论

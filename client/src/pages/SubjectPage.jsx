@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   getSubject,
@@ -17,6 +18,7 @@ import {
   saveTextbookVersion,
 } from '../data/textbooks.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { runOnEscape, useScrollLock } from '../utils/compat.js'
 
 export default function SubjectPage() {
   const { subjectId } = useParams()
@@ -82,6 +84,17 @@ export default function SubjectPage() {
         : null,
     [activeTextbookVersion, activeGrade, subjectId, gradeAllowed],
   )
+
+  useScrollLock(!!knowledgeDetail)
+
+  useEffect(() => {
+    if (!knowledgeDetail) return undefined
+    const onKeyDown = (event) => {
+      runOnEscape(event, () => setKnowledgeDetail(null))
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [knowledgeDetail])
 
   if (!subject) return <Navigate to="/" replace />
 
@@ -388,7 +401,8 @@ export default function SubjectPage() {
             )}
           </section>
 
-          {knowledgeDetail && (
+          {knowledgeDetail &&
+            createPortal(
             <div
               className="knowledge-modal-backdrop"
               role="presentation"
@@ -422,8 +436,9 @@ export default function SubjectPage() {
                   </button>
                 </div>
               </article>
-            </div>
-          )}
+            </div>,
+            document.body,
+            )}
         </>
       )}
     </div>

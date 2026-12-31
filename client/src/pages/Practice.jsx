@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
@@ -13,6 +14,7 @@ import {
 } from '../data/subjects.js'
 import { countQuestions, questionsForDemo, ALL_QUESTIONS } from '../data/questions.js'
 import { formatTime } from '../utils/time.js'
+import { runOnEscape, useScrollLock } from '../utils/compat.js'
 
 function accuracy(correct, total) {
   if (!total) return 0
@@ -61,6 +63,17 @@ export default function Practice() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
   }, [user])
+
+  useScrollLock(!!knowledgeDetail)
+
+  useEffect(() => {
+    if (!knowledgeDetail) return undefined
+    const onKeyDown = (event) => {
+      runOnEscape(event, () => setKnowledgeDetail(null))
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [knowledgeDetail])
 
   const bySubject = useMemo(() => {
     const map = new Map()
@@ -384,6 +397,11 @@ export default function Practice() {
               onChange={(e) => setKnowledgeQuery(e.target.value)}
               placeholder={`搜索${active.name}知识点或课程…`}
               aria-label="搜索知识点"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
             />
             {knowledgeQuery && (
               <button type="button" onClick={() => setKnowledgeQuery('')}>
@@ -418,7 +436,8 @@ export default function Practice() {
         )}
       </section>
 
-      {knowledgeDetail && (
+      {knowledgeDetail &&
+        createPortal(
         <div
           className="knowledge-modal-backdrop"
           role="presentation"
@@ -454,8 +473,9 @@ export default function Practice() {
               </button>
             </div>
           </article>
-        </div>
-      )}
+        </div>,
+        document.body,
+        )}
 
       {user && (
         <section className="section">

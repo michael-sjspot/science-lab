@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import AuthShell from '../components/AuthShell.jsx'
 import NoAutofillInput from '../components/NoAutofillInput.jsx'
 import { SITE_VERSION } from '../version.js'
+import Icon from '../components/ui/Icon.jsx'
 
 export default function SiteLocked() {
   const { site, login } = useAuth()
@@ -12,6 +13,7 @@ export default function SiteLocked() {
 
   async function onSubmit(e) {
     e.preventDefault()
+    if (busy) return
     setError('')
     setBusy(true)
     try {
@@ -37,7 +39,7 @@ export default function SiteLocked() {
       >
         <div className="site-locked-banner" role="alert">
           <span className="site-locked-icon" aria-hidden="true">
-            🔒
+            <Icon name="lock" size={20} />
           </span>
           <div>
             <strong>全站访问已暂停</strong>
@@ -56,6 +58,7 @@ export default function SiteLocked() {
               value={form.username}
               onChange={(e) => setForm({ ...form, username: e.target.value })}
               placeholder="请输入管理员用户名"
+              enterKeyHint="next"
               required
             />
           </label>
@@ -66,6 +69,7 @@ export default function SiteLocked() {
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               placeholder="请输入密码"
+              enterKeyHint="go"
               required
             />
           </label>
