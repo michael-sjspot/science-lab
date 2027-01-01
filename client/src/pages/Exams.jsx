@@ -72,7 +72,7 @@ export default function Exams() {
             还有更过瘾的<span className="grad-text">增强卷</span>。
           </h1>
           <p>
-            试卷只使用你所选年级该学科的题目：单元卷跟着课程单元走，期中卷覆盖前半学期，期末卷覆盖全年，增强卷题量更大、综合题更多。
+            试卷只使用你所选年级该学科的题目：单元卷、期中卷、期末卷都是 20 题 100 分整卷，跟着课程进度整套检测；增强卷是 30 题 150 分整卷，题量更大、综合题更多。
             提交后立刻出分，并逐题给出答案与解析。
             {user ? ' 完成试卷会自动保存到你的练习记录。' : ' 登录后可以保存成绩、刷新最高分并积累奖励。'}
           </p>
@@ -203,7 +203,7 @@ export default function Exams() {
                   <h2>📘 单元检测卷</h2>
                   <p>
                     按教材单元划分，{selectedGrade}
-                    {activeSubject.name}共 {unitPapers.length} 个单元卷；每份卷子只覆盖对应单元的知识点。
+                    {activeSubject.name}共 {unitPapers.length} 个单元卷；每份都是 20 题 100 分整卷，只覆盖对应单元的知识点。
                   </p>
                 </div>
                 <span className="course-table-count">{unitPapers.length} 份</span>
@@ -225,7 +225,7 @@ export default function Exams() {
             <div className="section-head">
               <div>
                 <h2>📗 期中 · 期末 · 增强卷</h2>
-                <p>阶段检测与总复习；增强卷适合想再拔高一步的同学，题量更大、综合题更多。</p>
+                <p>期中、期末为 20 题 100 分整卷；增强卷为 30 题 150 分整卷，适合想再拔高一步的同学。</p>
               </div>
               <span className="course-table-count">{stagePapers.length} 份</span>
             </div>
@@ -279,6 +279,7 @@ function ExamPaperCard({ paper, subject, grade }) {
       <div className="exam-paper-top">
         <span className={`exam-paper-badge type-${paper.type}`}>{paper.typeLabel}</span>
         {paper.unitLabel && <span className="exam-paper-unit">{paper.unitLabel}</span>}
+        <span className="exam-paper-badge">📄 {paper.questionCount} 题整卷</span>
         {paper.enhanced && <span className="exam-paper-hot">🔥 冲高分</span>}
       </div>
       <h3>{paper.name}</h3>

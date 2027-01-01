@@ -104,6 +104,131 @@ import { EXTRA_QUESTIONS_GEOGRAPHY_1 } from './extraQuestions-geography-1.js'
 import { EXTRA_QUESTIONS_GEOGRAPHY_2 } from './extraQuestions-geography-2.js'
 import { EXTRA_QUESTIONS_HISTORY_1 } from './extraQuestions-history-1.js'
 import { EXTRA_QUESTIONS_HISTORY_2 } from './extraQuestions-history-2.js'
+import { G12_BIOLOGY_EXTRA } from './g12BiologyExtra.js'
+import { MORE_QUESTIONS_BIOLOGY_01 } from './moreQuestions-biology-01.js'
+import { MORE_QUESTIONS_BIOLOGY_02 } from './moreQuestions-biology-02.js'
+import { MORE_QUESTIONS_BIOLOGY_03 } from './moreQuestions-biology-03.js'
+import { MORE_QUESTIONS_BIOLOGY_04 } from './moreQuestions-biology-04.js'
+import { MORE_QUESTIONS_BIOLOGY_05 } from './moreQuestions-biology-05.js'
+import { MORE_QUESTIONS_BIOLOGY_06 } from './moreQuestions-biology-06.js'
+import { MORE_QUESTIONS_BIOLOGY_07 } from './moreQuestions-biology-07.js'
+import { MORE_QUESTIONS_BIOLOGY_08 } from './moreQuestions-biology-08.js'
+import { MORE_QUESTIONS_CHEMISTRY_01 } from './moreQuestions-chemistry-01.js'
+import { MORE_QUESTIONS_CHEMISTRY_02 } from './moreQuestions-chemistry-02.js'
+import { MORE_QUESTIONS_CHEMISTRY_03 } from './moreQuestions-chemistry-03.js'
+import { MORE_QUESTIONS_CHEMISTRY_04 } from './moreQuestions-chemistry-04.js'
+import { MORE_QUESTIONS_CHEMISTRY_05 } from './moreQuestions-chemistry-05.js'
+import { MORE_QUESTIONS_CHEMISTRY_06 } from './moreQuestions-chemistry-06.js'
+import { MORE_QUESTIONS_CHEMISTRY_07 } from './moreQuestions-chemistry-07.js'
+import { MORE_QUESTIONS_CHEMISTRY_08 } from './moreQuestions-chemistry-08.js'
+import { MORE_QUESTIONS_CHEMISTRY_09 } from './moreQuestions-chemistry-09.js'
+import { MORE_QUESTIONS_PHYSICS_01 } from './moreQuestions-physics-01.js'
+import { MORE_QUESTIONS_PHYSICS_02 } from './moreQuestions-physics-02.js'
+import { MORE_QUESTIONS_PHYSICS_03 } from './moreQuestions-physics-03.js'
+import { MORE_QUESTIONS_PHYSICS_04 } from './moreQuestions-physics-04.js'
+import { MORE_QUESTIONS_PHYSICS_05 } from './moreQuestions-physics-05.js'
+import { MORE_QUESTIONS_PHYSICS_06 } from './moreQuestions-physics-06.js'
+import { MORE_QUESTIONS_PHYSICS_07 } from './moreQuestions-physics-07.js'
+import { MORE_QUESTIONS_PHYSICS_08 } from './moreQuestions-physics-08.js'
+import { MORE_QUESTIONS_PHYSICS_09 } from './moreQuestions-physics-09.js'
+import { MORE_QUESTIONS_PHYSICS_10 } from './moreQuestions-physics-10.js'
+import { MORE_QUESTIONS_PHYSICS_11 } from './moreQuestions-physics-11.js'
+import { MORE_QUESTIONS_PHYSICS_12 } from './moreQuestions-physics-12.js'
+import { MORE_QUESTIONS_PHYSICS_13 } from './moreQuestions-physics-13.js'
+import { MORE_QUESTIONS_PHYSICS_14 } from './moreQuestions-physics-14.js'
+import { MORE_QUESTIONS_PHYSICS_15 } from './moreQuestions-physics-15.js'
+import { MORE_QUESTIONS_HISTORY_01 } from './moreQuestions-history-01.js'
+import { MORE_QUESTIONS_HISTORY_02 } from './moreQuestions-history-02.js'
+import { MORE_QUESTIONS_HISTORY_03 } from './moreQuestions-history-03.js'
+import { MORE_QUESTIONS_HISTORY_04 } from './moreQuestions-history-04.js'
+import { MORE_QUESTIONS_HISTORY_05 } from './moreQuestions-history-05.js'
+import { MORE_QUESTIONS_HISTORY_06 } from './moreQuestions-history-06.js'
+import { MORE_QUESTIONS_HISTORY_07 } from './moreQuestions-history-07.js'
+import { MORE_QUESTIONS_HISTORY_08 } from './moreQuestions-history-08.js'
+import { MORE_QUESTIONS_HISTORY_09 } from './moreQuestions-history-09.js'
+import { MORE_QUESTIONS_HISTORY_10 } from './moreQuestions-history-10.js'
+import { MORE_QUESTIONS_GEOGRAPHY_01 } from './moreQuestions-geography-01.js'
+import { MORE_QUESTIONS_GEOGRAPHY_02 } from './moreQuestions-geography-02.js'
+import { MORE_QUESTIONS_GEOGRAPHY_03 } from './moreQuestions-geography-03.js'
+import { MORE_QUESTIONS_GEOGRAPHY_04 } from './moreQuestions-geography-04.js'
+import { MORE_QUESTIONS_GEOGRAPHY_05 } from './moreQuestions-geography-05.js'
+import { MORE_QUESTIONS_GEOGRAPHY_06 } from './moreQuestions-geography-06.js'
+import { MORE_QUESTIONS_GEOGRAPHY_07 } from './moreQuestions-geography-07.js'
+import { MORE_QUESTIONS_GEOGRAPHY_08 } from './moreQuestions-geography-08.js'
+import { MORE_QUESTIONS_GEOGRAPHY_09 } from './moreQuestions-geography-09.js'
+import { MORE_QUESTIONS_GEOGRAPHY_10 } from './moreQuestions-geography-10.js'
+import { MORE_QUESTIONS_MORALITY_01 } from './moreQuestions-morality-01.js'
+import { MORE_QUESTIONS_MORALITY_02 } from './moreQuestions-morality-02.js'
+import { MORE_QUESTIONS_MORALITY_03 } from './moreQuestions-morality-03.js'
+import { MORE_QUESTIONS_MORALITY_04 } from './moreQuestions-morality-04.js'
+import { MORE_QUESTIONS_MORALITY_05 } from './moreQuestions-morality-05.js'
+import { MORE_QUESTIONS_MORALITY_06 } from './moreQuestions-morality-06.js'
+import { MORE_QUESTIONS_MORALITY_07 } from './moreQuestions-morality-07.js'
+import { MORE_QUESTIONS_MORALITY_08 } from './moreQuestions-morality-08.js'
+import { MORE_QUESTIONS_MORALITY_09 } from './moreQuestions-morality-09.js'
+import { MORE_QUESTIONS_MORALITY_10 } from './moreQuestions-morality-10.js'
+import { MORE_QUESTIONS_MORALITY_11 } from './moreQuestions-morality-11.js'
+import { MORE_QUESTIONS_SCIENCE_01 } from './moreQuestions-science-01.js'
+import { MORE_QUESTIONS_SCIENCE_02 } from './moreQuestions-science-02.js'
+import { MORE_QUESTIONS_SCIENCE_03 } from './moreQuestions-science-03.js'
+import { MORE_QUESTIONS_SCIENCE_04 } from './moreQuestions-science-04.js'
+import { MORE_QUESTIONS_SCIENCE_05 } from './moreQuestions-science-05.js'
+import { MORE_QUESTIONS_SCIENCE_06 } from './moreQuestions-science-06.js'
+import { MORE_QUESTIONS_SCIENCE_07 } from './moreQuestions-science-07.js'
+import { MORE_QUESTIONS_SCIENCE_08 } from './moreQuestions-science-08.js'
+import { MORE_QUESTIONS_ENGLISH_01 } from './moreQuestions-english-01.js'
+import { MORE_QUESTIONS_ENGLISH_02 } from './moreQuestions-english-02.js'
+import { MORE_QUESTIONS_ENGLISH_03 } from './moreQuestions-english-03.js'
+import { MORE_QUESTIONS_ENGLISH_04 } from './moreQuestions-english-04.js'
+import { MORE_QUESTIONS_ENGLISH_05 } from './moreQuestions-english-05.js'
+import { MORE_QUESTIONS_ENGLISH_06 } from './moreQuestions-english-06.js'
+import { MORE_QUESTIONS_ENGLISH_07 } from './moreQuestions-english-07.js'
+import { MORE_QUESTIONS_ENGLISH_08 } from './moreQuestions-english-08.js'
+import { MORE_QUESTIONS_ENGLISH_09 } from './moreQuestions-english-09.js'
+import { MORE_QUESTIONS_ENGLISH_10 } from './moreQuestions-english-10.js'
+import { MORE_QUESTIONS_ENGLISH_11 } from './moreQuestions-english-11.js'
+import { MORE_QUESTIONS_ENGLISH_12 } from './moreQuestions-english-12.js'
+import { MORE_QUESTIONS_CHINESE_01 } from './moreQuestions-chinese-01.js'
+import { MORE_QUESTIONS_CHINESE_02 } from './moreQuestions-chinese-02.js'
+import { MORE_QUESTIONS_CHINESE_03 } from './moreQuestions-chinese-03.js'
+import { MORE_QUESTIONS_CHINESE_04 } from './moreQuestions-chinese-04.js'
+import { MORE_QUESTIONS_CHINESE_05 } from './moreQuestions-chinese-05.js'
+import { MORE_QUESTIONS_CHINESE_06 } from './moreQuestions-chinese-06.js'
+import { MORE_QUESTIONS_CHINESE_07 } from './moreQuestions-chinese-07.js'
+import { MORE_QUESTIONS_CHINESE_08 } from './moreQuestions-chinese-08.js'
+import { MORE_QUESTIONS_CHINESE_09 } from './moreQuestions-chinese-09.js'
+import { MORE_QUESTIONS_CHINESE_10 } from './moreQuestions-chinese-10.js'
+import { MORE_QUESTIONS_CHINESE_11 } from './moreQuestions-chinese-11.js'
+import { MORE_QUESTIONS_CHINESE_12 } from './moreQuestions-chinese-12.js'
+import { MORE_QUESTIONS_CHINESE_13 } from './moreQuestions-chinese-13.js'
+import { MORE_QUESTIONS_MATH_01 } from './moreQuestions-math-01.js'
+import { MORE_QUESTIONS_MATH_02 } from './moreQuestions-math-02.js'
+import { MORE_QUESTIONS_MATH_03 } from './moreQuestions-math-03.js'
+import { MORE_QUESTIONS_MATH_04 } from './moreQuestions-math-04.js'
+import { MORE_QUESTIONS_MATH_05 } from './moreQuestions-math-05.js'
+import { MORE_QUESTIONS_MATH_06 } from './moreQuestions-math-06.js'
+import { MORE_QUESTIONS_MATH_07 } from './moreQuestions-math-07.js'
+import { MORE_QUESTIONS_MATH_08 } from './moreQuestions-math-08.js'
+import { MORE_QUESTIONS_MATH_09 } from './moreQuestions-math-09.js'
+import { MORE_QUESTIONS_MATH_10 } from './moreQuestions-math-10.js'
+import { MORE_QUESTIONS_MATH_11 } from './moreQuestions-math-11.js'
+import { MORE_QUESTIONS_MATH_12 } from './moreQuestions-math-12.js'
+import { MORE_QUESTIONS_MATH_13 } from './moreQuestions-math-13.js'
+import { MORE_QUESTIONS_MATH_14 } from './moreQuestions-math-14.js'
+import { MORE_QUESTIONS_MATH_15 } from './moreQuestions-math-15.js'
+import { MORE_QUESTIONS_MATH_16 } from './moreQuestions-math-16.js'
+import { MORE_QUESTIONS_MATH_17 } from './moreQuestions-math-17.js'
+import { MORE_QUESTIONS_MATH_18 } from './moreQuestions-math-18.js'
+import { MORE_QUESTIONS_MATH_19 } from './moreQuestions-math-19.js'
+import { MORE_QUESTIONS_MATH_20 } from './moreQuestions-math-20.js'
+import { MORE_QUESTIONS_MATH_21 } from './moreQuestions-math-21.js'
+import { MORE_QUESTIONS_MATH_22 } from './moreQuestions-math-22.js'
+import { MORE_QUESTIONS_MATH_23 } from './moreQuestions-math-23.js'
+import { MORE_QUESTIONS_MATH_24 } from './moreQuestions-math-24.js'
+import { MORE_QUESTIONS_MATH_25 } from './moreQuestions-math-25.js'
+import { MORE_QUESTIONS_MATH_26 } from './moreQuestions-math-26.js'
+import { MORE_QUESTIONS_MATH_27 } from './moreQuestions-math-27.js'
+import { MORE_QUESTIONS_MATH_28 } from './moreQuestions-math-28.js'
 import { LESSON_GRADES, DEMO_GRADES } from './grades.js'
 import { MORE_LAB_QUESTIONS } from './labs-more.js'
 import { LAB_QUESTIONS_PHYSICS } from './labs-physics.js'
@@ -851,8 +976,152 @@ const EXTRA_LESSON_QUESTIONS = Object.entries(EXTRA_QUESTIONS).flatMap(([lessonI
   }))
 })
 
+// 课程题库补足：每门课程扩到 20 题。
+const EXTRA_MORE_QUESTIONS = {
+  ...MORE_QUESTIONS_BIOLOGY_01,
+  ...MORE_QUESTIONS_BIOLOGY_02,
+  ...MORE_QUESTIONS_BIOLOGY_03,
+  ...MORE_QUESTIONS_BIOLOGY_04,
+  ...MORE_QUESTIONS_BIOLOGY_05,
+  ...MORE_QUESTIONS_BIOLOGY_06,
+  ...MORE_QUESTIONS_BIOLOGY_07,
+  ...MORE_QUESTIONS_BIOLOGY_08,
+  ...MORE_QUESTIONS_CHEMISTRY_01,
+  ...MORE_QUESTIONS_CHEMISTRY_02,
+  ...MORE_QUESTIONS_CHEMISTRY_03,
+  ...MORE_QUESTIONS_CHEMISTRY_04,
+  ...MORE_QUESTIONS_CHEMISTRY_05,
+  ...MORE_QUESTIONS_CHEMISTRY_06,
+  ...MORE_QUESTIONS_CHEMISTRY_07,
+  ...MORE_QUESTIONS_CHEMISTRY_08,
+  ...MORE_QUESTIONS_CHEMISTRY_09,
+  ...MORE_QUESTIONS_PHYSICS_01,
+  ...MORE_QUESTIONS_PHYSICS_02,
+  ...MORE_QUESTIONS_PHYSICS_03,
+  ...MORE_QUESTIONS_PHYSICS_04,
+  ...MORE_QUESTIONS_PHYSICS_05,
+  ...MORE_QUESTIONS_PHYSICS_06,
+  ...MORE_QUESTIONS_PHYSICS_07,
+  ...MORE_QUESTIONS_PHYSICS_08,
+  ...MORE_QUESTIONS_PHYSICS_09,
+  ...MORE_QUESTIONS_PHYSICS_10,
+  ...MORE_QUESTIONS_PHYSICS_11,
+  ...MORE_QUESTIONS_PHYSICS_12,
+  ...MORE_QUESTIONS_PHYSICS_13,
+  ...MORE_QUESTIONS_PHYSICS_14,
+  ...MORE_QUESTIONS_PHYSICS_15,
+  ...MORE_QUESTIONS_HISTORY_01,
+  ...MORE_QUESTIONS_HISTORY_02,
+  ...MORE_QUESTIONS_HISTORY_03,
+  ...MORE_QUESTIONS_HISTORY_04,
+  ...MORE_QUESTIONS_HISTORY_05,
+  ...MORE_QUESTIONS_HISTORY_06,
+  ...MORE_QUESTIONS_HISTORY_07,
+  ...MORE_QUESTIONS_HISTORY_08,
+  ...MORE_QUESTIONS_HISTORY_09,
+  ...MORE_QUESTIONS_HISTORY_10,
+  ...MORE_QUESTIONS_GEOGRAPHY_01,
+  ...MORE_QUESTIONS_GEOGRAPHY_02,
+  ...MORE_QUESTIONS_GEOGRAPHY_03,
+  ...MORE_QUESTIONS_GEOGRAPHY_04,
+  ...MORE_QUESTIONS_GEOGRAPHY_05,
+  ...MORE_QUESTIONS_GEOGRAPHY_06,
+  ...MORE_QUESTIONS_GEOGRAPHY_07,
+  ...MORE_QUESTIONS_GEOGRAPHY_08,
+  ...MORE_QUESTIONS_GEOGRAPHY_09,
+  ...MORE_QUESTIONS_GEOGRAPHY_10,
+  ...MORE_QUESTIONS_MORALITY_01,
+  ...MORE_QUESTIONS_MORALITY_02,
+  ...MORE_QUESTIONS_MORALITY_03,
+  ...MORE_QUESTIONS_MORALITY_04,
+  ...MORE_QUESTIONS_MORALITY_05,
+  ...MORE_QUESTIONS_MORALITY_06,
+  ...MORE_QUESTIONS_MORALITY_07,
+  ...MORE_QUESTIONS_MORALITY_08,
+  ...MORE_QUESTIONS_MORALITY_09,
+  ...MORE_QUESTIONS_MORALITY_10,
+  ...MORE_QUESTIONS_MORALITY_11,
+  ...MORE_QUESTIONS_SCIENCE_01,
+  ...MORE_QUESTIONS_SCIENCE_02,
+  ...MORE_QUESTIONS_SCIENCE_03,
+  ...MORE_QUESTIONS_SCIENCE_04,
+  ...MORE_QUESTIONS_SCIENCE_05,
+  ...MORE_QUESTIONS_SCIENCE_06,
+  ...MORE_QUESTIONS_SCIENCE_07,
+  ...MORE_QUESTIONS_SCIENCE_08,
+  ...MORE_QUESTIONS_ENGLISH_01,
+  ...MORE_QUESTIONS_ENGLISH_02,
+  ...MORE_QUESTIONS_ENGLISH_03,
+  ...MORE_QUESTIONS_ENGLISH_04,
+  ...MORE_QUESTIONS_ENGLISH_05,
+  ...MORE_QUESTIONS_ENGLISH_06,
+  ...MORE_QUESTIONS_ENGLISH_07,
+  ...MORE_QUESTIONS_ENGLISH_08,
+  ...MORE_QUESTIONS_ENGLISH_09,
+  ...MORE_QUESTIONS_ENGLISH_10,
+  ...MORE_QUESTIONS_ENGLISH_11,
+  ...MORE_QUESTIONS_ENGLISH_12,
+  ...MORE_QUESTIONS_CHINESE_01,
+  ...MORE_QUESTIONS_CHINESE_02,
+  ...MORE_QUESTIONS_CHINESE_03,
+  ...MORE_QUESTIONS_CHINESE_04,
+  ...MORE_QUESTIONS_CHINESE_05,
+  ...MORE_QUESTIONS_CHINESE_06,
+  ...MORE_QUESTIONS_CHINESE_07,
+  ...MORE_QUESTIONS_CHINESE_08,
+  ...MORE_QUESTIONS_CHINESE_09,
+  ...MORE_QUESTIONS_CHINESE_10,
+  ...MORE_QUESTIONS_CHINESE_11,
+  ...MORE_QUESTIONS_CHINESE_12,
+  ...MORE_QUESTIONS_CHINESE_13,
+  ...MORE_QUESTIONS_MATH_01,
+  ...MORE_QUESTIONS_MATH_02,
+  ...MORE_QUESTIONS_MATH_03,
+  ...MORE_QUESTIONS_MATH_04,
+  ...MORE_QUESTIONS_MATH_05,
+  ...MORE_QUESTIONS_MATH_06,
+  ...MORE_QUESTIONS_MATH_07,
+  ...MORE_QUESTIONS_MATH_08,
+  ...MORE_QUESTIONS_MATH_09,
+  ...MORE_QUESTIONS_MATH_10,
+  ...MORE_QUESTIONS_MATH_11,
+  ...MORE_QUESTIONS_MATH_12,
+  ...MORE_QUESTIONS_MATH_13,
+  ...MORE_QUESTIONS_MATH_14,
+  ...MORE_QUESTIONS_MATH_15,
+  ...MORE_QUESTIONS_MATH_16,
+  ...MORE_QUESTIONS_MATH_17,
+  ...MORE_QUESTIONS_MATH_18,
+  ...MORE_QUESTIONS_MATH_19,
+  ...MORE_QUESTIONS_MATH_20,
+  ...MORE_QUESTIONS_MATH_21,
+  ...MORE_QUESTIONS_MATH_22,
+  ...MORE_QUESTIONS_MATH_23,
+  ...MORE_QUESTIONS_MATH_24,
+  ...MORE_QUESTIONS_MATH_25,
+  ...MORE_QUESTIONS_MATH_26,
+  ...MORE_QUESTIONS_MATH_27,
+  ...MORE_QUESTIONS_MATH_28,
+}
+
+const EXTRA_MORE_LESSON_QUESTIONS = Object.entries(EXTRA_MORE_QUESTIONS).flatMap(([lessonId, list]) => {
+  const lesson = lessonById.get(lessonId)
+  if (!lesson || !Array.isArray(list)) return []
+  const grade = lessonGradeMap.get(lessonId)
+  return list.map((quiz, index) => ({
+    id: lessonId + '-m' + (index + 1),
+    subjectId: lesson.subjectId,
+    demoId: lessonId,
+    courseId: lessonId,
+    grade,
+    stem: quiz.stem,
+    options: quiz.options,
+    answer: quiz.answer,
+    explanation: quiz.explanation,
+  }))
+})
 // 光学已合并进物理；同时为每道题补上年级信息，方便按年级组卷与限制访问。
-export const ALL_QUESTIONS = [...QUESTION_BANK, ...LESSON_QUESTIONS, ...EXTRA_LESSON_QUESTIONS].map((question) => {
+export const ALL_QUESTIONS = [...QUESTION_BANK, ...LESSON_QUESTIONS, ...EXTRA_LESSON_QUESTIONS, ...EXTRA_MORE_LESSON_QUESTIONS, ...G12_BIOLOGY_EXTRA].map((question) => {
   const subjectId = question.subjectId === 'optics' ? 'physics' : question.subjectId
   const grade =
     question.grade ||

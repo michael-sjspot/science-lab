@@ -13,28 +13,28 @@ export const EXAM_TYPES = [
     id: 'unit',
     label: '单元卷',
     short: '单元',
-    desc: '跟着教材单元走，每学完一个单元就检测一次。',
+    desc: '跟着教材单元走，每学完一个单元就做一套 20 题 100 分整卷。',
     icon: '📘',
   },
   {
     id: 'midterm',
     label: '期中卷',
     short: '期中',
-    desc: '覆盖前半学期课程，检查阶段性的掌握情况。',
+    desc: '覆盖前半学期课程，20 题 100 分整卷检查阶段性掌握情况。',
     icon: '📗',
   },
   {
     id: 'final',
     label: '期末卷',
     short: '期末',
-    desc: '覆盖整个年级的课程，适合期末总复习。',
+    desc: '覆盖整个年级的课程，20 题 100 分整卷适合期末总复习。',
     icon: '📙',
   },
   {
     id: 'enhanced',
     label: '增强卷',
     short: '增强',
-    desc: '题量更大、综合题更多，适合学有余力时冲高分。',
+    desc: '30 题 150 分整卷，题量更大、综合题更多，适合学有余力时冲高分。',
     icon: '🔥',
   },
 ]
@@ -149,12 +149,14 @@ export function getExamPapers(subjectId, grade) {
     const unitDemos = splitEven(demos, unitCount)
     unitDemos.forEach((range, index) => {
       let questions = uniqueById(interleave(range, demoQuestions, []))
-      if (questions.length < 5) {
+      // 单元卷是整套 20 题整卷：优先只用本单元课程题目，题量不足时用同年级同学科题目补足。
+      if (questions.length < 20) {
         const ownIds = new Set(questions.map((q) => q.id))
         const fill = all.filter((q) => !ownIds.has(q.id))
-        questions = uniqueById([...questions, ...fill]).slice(0, Math.max(5, Math.min(8, all.length)))
+        questions = uniqueById([...questions, ...fill]).slice(0, Math.min(20, all.length))
+      } else {
+        questions = questions.slice(0, 20)
       }
-      questions = questions.slice(0, 10)
       if (questions.length < 3) questions = all.slice(0, Math.min(5, all.length))
       const rangeLabel =
         range.length <= 2
@@ -165,7 +167,7 @@ export function getExamPapers(subjectId, grade) {
           id: `unit-${index + 1}`,
           type: 'unit',
           name: `${grade}${subject.name} · 第${CN_NUMBERS[index] || index + 1}单元检测卷`,
-          description: `覆盖「${rangeLabel}」，共 ${questions.length} 题，建议用时 ${durationFor(questions.length)} 分钟。`,
+          description: `覆盖「${rangeLabel}」，${questions.length} 题 ${questions.length * 5} 分整卷，建议用时 ${durationFor(questions.length)} 分钟。`,
           questions,
           durationMin: durationFor(questions.length),
           extra: { unitIndex: index + 1, unitLabel: `第${CN_NUMBERS[index] || index + 1}单元`, rangeTitle: rangeLabel },
@@ -181,7 +183,7 @@ export function getExamPapers(subjectId, grade) {
           id: `unit-${index + 1}`,
           type: 'unit',
           name: `${grade}${subject.name} · 第${CN_NUMBERS[index] || index + 1}单元检测卷`,
-          description: `综合检测第 ${index + 1} 组知识点，共 ${questions.length} 题，建议用时 ${durationFor(questions.length)} 分钟。`,
+          description: `综合检测第 ${index + 1} 组知识点，${questions.length} 题 ${questions.length * 5} 分整卷，建议用时 ${durationFor(questions.length)} 分钟。`,
           questions,
           durationMin: durationFor(questions.length),
           extra: { unitIndex: index + 1, unitLabel: `第${CN_NUMBERS[index] || index + 1}单元` },
@@ -191,21 +193,18 @@ export function getExamPapers(subjectId, grade) {
   }
 
   // ---------- 期中卷 ----------
+  // 期中卷同样是整套 20 题整卷，覆盖前半学期课程并均衡抽题。
   let midQuestions
   if (demos.length) {
     const half = Math.max(1, Math.ceil(demos.length / 2))
-    midQuestions = interleave(demos.slice(0, half), demoQuestions, general)
-    if (midQuestions.length < 8) {
-      const ids = new Set(midQuestions.map((q) => q.id))
-      midQuestions = uniqueById([
-        ...midQuestions,
-        ...all.filter((q) => !ids.has(q.id)),
-      ]).slice(0, Math.min(12, all.length))
-    } else {
-      midQuestions = midQuestions.slice(0, 15)
-    }
+    const base = uniqueById(interleave(demos.slice(0, half), demoQuestions, general))
+    const ids = new Set(base.map((q) => q.id))
+    midQuestions = uniqueById([
+      ...base,
+      ...all.filter((q) => !ids.has(q.id)),
+    ]).slice(0, Math.min(20, all.length))
   } else {
-    midQuestions = all.slice(0, Math.min(15, all.length))
+    midQuestions = all.slice(0, Math.min(20, all.length))
   }
   if (midQuestions.length >= 3) {
     papers.push(
@@ -213,7 +212,7 @@ export function getExamPapers(subjectId, grade) {
         id: 'midterm',
         type: 'midterm',
         name: `${grade}${subject.name} · 期中综合卷`,
-        description: `覆盖前半学期课程，共 ${midQuestions.length} 题，建议用时 ${durationFor(midQuestions.length)} 分钟。`,
+        description: `覆盖前半学期课程，${midQuestions.length} 题 ${midQuestions.length * 5} 分整卷，建议用时 ${durationFor(midQuestions.length)} 分钟。`,
         questions: midQuestions,
         durationMin: durationFor(midQuestions.length),
         extra: { half: true },
@@ -232,7 +231,7 @@ export function getExamPapers(subjectId, grade) {
       id: 'final',
       type: 'final',
       name: `${grade}${subject.name} · 期末总复习卷`,
-      description: `覆盖整个${grade}课程，共 ${finalQuestions.length} 题，建议用时 ${durationFor(finalQuestions.length)} 分钟。`,
+      description: `覆盖整个${grade}课程，${finalQuestions.length} 题 ${finalQuestions.length * 5} 分整卷，建议用时 ${durationFor(finalQuestions.length)} 分钟。`,
       questions: finalQuestions,
       durationMin: durationFor(finalQuestions.length),
       extra: { full: true },
@@ -244,13 +243,13 @@ export function getExamPapers(subjectId, grade) {
     ...general,
     ...interleave(demos, demoQuestions, []),
     ...all,
-  ]).slice(0, 24)
+  ]).slice(0, 30)
   papers.push(
     makePaper({
       id: 'enhanced',
       type: 'enhanced',
       name: `${grade}${subject.name} · 增强卷（冲高分）`,
-      description: `覆盖整个${grade}课程，综合题更多、题量更大，共 ${enhancedQuestions.length} 题，建议用时 ${enhanceDuration(enhancedQuestions.length)} 分钟。`,
+      description: `覆盖整个${grade}课程，综合题更多、题量更大，${enhancedQuestions.length} 题 ${enhancedQuestions.length * 5} 分整卷，建议用时 ${enhanceDuration(enhancedQuestions.length)} 分钟。`,
       questions: enhancedQuestions,
       durationMin: enhanceDuration(enhancedQuestions.length),
       extra: { enhanced: true },

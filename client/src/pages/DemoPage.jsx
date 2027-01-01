@@ -203,8 +203,10 @@ export default function DemoPage() {
             <h3>随堂小测</h3>
             {practiceCount > 0 ? (
               <p>
-                本演示有 <strong>{demoQuestions.length}</strong> 道直接相关的题，会再补几道综合题，凑成{' '}
-                {practiceCount} 题的小测。
+                本演示有 <strong>{demoQuestions.length}</strong> 道直接相关的题
+                {practiceCount > demoQuestions.length
+                  ? `，会再补几道综合题，凑成 ${practiceCount} 题的小测。`
+                  : `，正好组成 ${practiceCount} 题完整小测。`}
               </p>
             ) : (
               <p>这个演示暂时没有专属题，可以先练整个{subject.name}的题目。</p>
