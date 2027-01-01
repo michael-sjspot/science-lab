@@ -9,6 +9,7 @@ import { GRADE_ORDER } from '../data/grades.js'
 import { SITE_VERSION } from '../version.js'
 import { describeRewards } from '../utils/economy.js'
 import { runOnEscape, subscribeMedia, useScrollLock } from '../utils/compat.js'
+import Select from './Select.jsx'
 import Icon, { LogoMark } from './ui/Icon.jsx'
 
 export default function Layout() {
@@ -189,9 +190,13 @@ export default function Layout() {
   useEffect(() => {
     if (!moreOpen) return undefined
     const onPointerDown = (event) => {
+      // 自研下拉弹层通过 Portal 挂在 body 上，点在弹层里不算点到了「更多」菜单外部。
+      if (event.target instanceof Element && event.target.closest('.ui-select-backdrop')) return
       if (moreRef.current && !moreRef.current.contains(event.target)) setMoreOpen(false)
     }
     const onKeyDown = (event) => {
+      // 下拉弹层打开时，Esc 先交给弹层自己关闭。
+      if (document.querySelector('.ui-select-backdrop')) return
       runOnEscape(event, () => setMoreOpen(false))
     }
     document.addEventListener('pointerdown', onPointerDown)
@@ -512,10 +517,11 @@ export default function Layout() {
                     </Link>
                     <label className="grade-select-inline" onClick={(e) => e.stopPropagation()}>
                       我的年级
-                      <select
+                      <Select
                         value={user.grade || ''}
                         onChange={(e) => changeGrade(e.target.value)}
                         aria-label="切换我的年级"
+                        sheetTitle="选择我的年级"
                       >
                         <option value="">未设置</option>
                         {GRADE_ORDER.map((g) => (
@@ -523,7 +529,7 @@ export default function Layout() {
                             {g}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   </div>
                 )}

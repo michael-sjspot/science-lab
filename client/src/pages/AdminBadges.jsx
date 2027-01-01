@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import Select from '../components/Select.jsx'
 
 const TIER_NAME = { bronze: '铜', silver: '银', gold: '金' }
 
@@ -204,38 +205,52 @@ export default function AdminBadges() {
               </label>
               <label>
                 分组
-                <select value={form.group} onChange={(e) => update('group', e.target.value)}>
+                <Select
+                  value={form.group}
+                  onChange={(e) => update('group', e.target.value)}
+                  sheetTitle="选择分组"
+                >
                   {data.groups.map((group) => (
                     <option key={group} value={group}>
                       {group}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 等级
-                <select value={form.tier} onChange={(e) => update('tier', e.target.value)}>
+                <Select
+                  value={form.tier}
+                  onChange={(e) => update('tier', e.target.value)}
+                  sheetTitle="选择等级"
+                >
                   {data.tiers.map((tier) => (
                     <option key={tier} value={tier}>
                       {TIER_NAME[tier]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 达成条件
-                <select value={form.metric} onChange={(e) => update('metric', e.target.value)}>
+                <Select
+                  value={form.metric}
+                  onChange={(e) => update('metric', e.target.value)}
+                  sheetTitle="选择达成条件"
+                >
                   {data.metrics.map((metric) => (
                     <option key={metric.id} value={metric.id}>
                       {metric.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 目标值
                 <input
                   type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   min="1"
                   max="100000"
                   value={form.goal}

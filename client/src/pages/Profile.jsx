@@ -6,6 +6,7 @@ import { formatTime, timeAgo } from '../utils/time.js'
 import LevelMeter from '../components/LevelMeter.jsx'
 import WalletChips from '../components/WalletChips.jsx'
 import NoAutofillInput from '../components/NoAutofillInput.jsx'
+import Select from '../components/Select.jsx'
 import { AdminUnlockDialog } from '../components/AdminUnlockForm.jsx'
 import { getAdminSession } from '../adminSession.js'
 import { notifyEconomy } from '../utils/economy.js'
@@ -361,9 +362,10 @@ export default function Profile() {
           <h3>编辑资料</h3>
           <label>
             我的年级
-            <select
+            <Select
               value={form.grade}
               onChange={(e) => setForm({ ...form, grade: e.target.value })}
+              sheetTitle="选择年级"
             >
               <option value="">暂不选择</option>
               {GRADE_ORDER.map((g) => (
@@ -371,7 +373,7 @@ export default function Profile() {
                   {g}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             一句话简介

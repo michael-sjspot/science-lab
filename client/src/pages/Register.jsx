@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import AuthShell from '../components/AuthShell.jsx'
 import NoAutofillInput from '../components/NoAutofillInput.jsx'
+import Select from '../components/Select.jsx'
 import { GRADE_ORDER } from '../data/grades.js'
 
 export default function Register() {
@@ -67,10 +68,10 @@ export default function Register() {
         </label>
         <label>
           年级（选填，可随时修改）
-          <select
+          <Select
             value={form.grade}
             onChange={(e) => setForm({ ...form, grade: e.target.value })}
-            autoComplete="off"
+            sheetTitle="选择年级"
           >
             <option value="">暂不选择</option>
             {GRADE_ORDER.map((g) => (
@@ -78,7 +79,7 @@ export default function Register() {
                 {g}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           密码

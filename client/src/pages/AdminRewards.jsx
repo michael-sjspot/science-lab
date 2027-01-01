@@ -185,6 +185,7 @@ export default function AdminRewards() {
                       {label}
                       <input
                         type="number"
+                        inputMode="numeric"
                         min="0"
                         max="1000"
                         value={form[kind.id]?.[field] ?? 0}

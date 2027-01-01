@@ -18,6 +18,7 @@ import {
   saveTextbookVersion,
 } from '../data/textbooks.js'
 import { useAuth } from '../auth/AuthContext.jsx'
+import Select from '../components/Select.jsx'
 import { runOnEscape, useScrollLock } from '../utils/compat.js'
 
 export default function SubjectPage() {
@@ -295,17 +296,19 @@ export default function SubjectPage() {
                   <label htmlFor="subject-textbook-select">📚 教材版本</label>
                   {textbookChoices.length > 0 ? (
                     <>
-                      <select
+                      <Select
                         id="subject-textbook-select"
                         value={activeTextbookVersion?.id || ''}
                         onChange={(e) => chooseTextbook(e.target.value)}
+                        aria-label="教材版本"
+                        sheetTitle="选择教材版本"
                       >
                         {textbookChoices.map((v) => (
                           <option key={v.id} value={v.id}>
                             {v.name} · {v.publisher}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                       <span className="textbook-picker-hint">
                         {activeTextbookVersion?.intro}（选择会自动记住）
                       </span>

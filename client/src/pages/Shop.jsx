@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { api } from '../api.js'
 import LevelMeter from '../components/LevelMeter.jsx'
+import Select from '../components/Select.jsx'
 import WalletChips from '../components/WalletChips.jsx'
 import { formatCoins } from '../utils/economy.js'
 
@@ -253,18 +254,23 @@ export default function Shop() {
             </label>
             <label>
               分类
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+              <Select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                sheetTitle="选择分类"
+              >
                 {data.categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               价格（铜币）
               <input
                 type="number"
+                inputMode="numeric"
                 min="1"
                 max="1000000"
                 value={form.price}
@@ -278,6 +284,7 @@ export default function Shop() {
               库存
               <input
                 type="number"
+                inputMode="numeric"
                 min="0"
                 max="999999"
                 value={form.stock}
@@ -287,16 +294,17 @@ export default function Shop() {
             </label>
             <label>
               用途
-              <select
+              <Select
                 value={form.effectType}
                 onChange={(e) => setForm({ ...form, effectType: e.target.value })}
+                sheetTitle="选择用途"
               >
                 {EFFECT_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
                     {opt.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {form.effectType !== 'cosmetic' && (
               <>
@@ -304,6 +312,7 @@ export default function Shop() {
                   加成幅度（%）
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     max="200"
                     value={form.effectValue}
@@ -314,6 +323,7 @@ export default function Shop() {
                   持续分钟
                   <input
                     type="number"
+                    inputMode="numeric"
                     min="1"
                     max="10080"
                     value={form.effectDuration}
@@ -403,6 +413,7 @@ export default function Shop() {
                         价格（铜币）
                         <input
                           type="number"
+                          inputMode="numeric"
                           min="1"
                           value={editForm.price}
                           onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
@@ -412,6 +423,7 @@ export default function Shop() {
                         库存
                         <input
                           type="number"
+                          inputMode="numeric"
                           min="0"
                           value={editForm.stock}
                           onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
