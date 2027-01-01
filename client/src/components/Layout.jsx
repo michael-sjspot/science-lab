@@ -262,9 +262,11 @@ export default function Layout() {
           aria-controls="main-nav"
           onClick={() => setMenuOpen((value) => !value)}
         >
-          <span />
-          <span />
-          <span />
+          <svg className="nav-toggle-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <line className="nav-bar nav-bar-1" x1="3.5" y1="7" x2="20.5" y2="7" />
+            <line className="nav-bar nav-bar-2" x1="3.5" y1="12" x2="20.5" y2="12" />
+            <line className="nav-bar nav-bar-3" x1="3.5" y1="17" x2="20.5" y2="17" />
+          </svg>
         </button>
 
         <nav

@@ -6818,24 +6818,32 @@ html[data-pointer='coarse'] .exp-del {
     flex-shrink: 0;
   }
 
-  .nav-toggle span {
+  .nav-toggle-icon {
     display: block;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--text);
+    width: 24px;
+    height: 24px;
+    overflow: visible;
+  }
+
+  .nav-bar {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 2;
+    stroke-linecap: round;
+    transform-origin: 12px 12px;
     transition: transform 0.22s ease, opacity 0.18s ease;
   }
 
-  .nav-toggle.open span:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
+  .nav-toggle.open .nav-bar-1 {
+    transform: translateY(5px) rotate(45deg);
   }
 
-  .nav-toggle.open span:nth-child(2) {
+  .nav-toggle.open .nav-bar-2 {
     opacity: 0;
   }
 
-  .nav-toggle.open span:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
+  .nav-toggle.open .nav-bar-3 {
+    transform: translateY(-5px) rotate(-45deg);
   }
 
   .main-nav {
