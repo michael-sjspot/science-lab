@@ -80,6 +80,30 @@ import { PHYSICS_JUNIOR_G7 } from './lessons-physics-g7.js'
 import { CHEMISTRY_JUNIOR_G7 } from './lessons-chemistry-g7.js'
 import { CHEMISTRY_JUNIOR_G8 } from './lessons-chemistry-g8.js'
 import { BIOLOGY_JUNIOR_G9 } from './lessons-biology-g9.js'
+import { EXTRA_QUESTIONS_PHYSICS_1 } from './extraQuestions-physics-1.js'
+import { EXTRA_QUESTIONS_PHYSICS_2 } from './extraQuestions-physics-2.js'
+import { EXTRA_QUESTIONS_CHEMISTRY_1 } from './extraQuestions-chemistry-1.js'
+import { EXTRA_QUESTIONS_CHEMISTRY_2 } from './extraQuestions-chemistry-2.js'
+import { EXTRA_QUESTIONS_BIOLOGY_1 } from './extraQuestions-biology-1.js'
+import { EXTRA_QUESTIONS_BIOLOGY_2 } from './extraQuestions-biology-2.js'
+import { EXTRA_QUESTIONS_MATH_1 } from './extraQuestions-math-1.js'
+import { EXTRA_QUESTIONS_MATH_2 } from './extraQuestions-math-2.js'
+import { EXTRA_QUESTIONS_MATH_3 } from './extraQuestions-math-3.js'
+import { EXTRA_QUESTIONS_MATH_4 } from './extraQuestions-math-4.js'
+import { EXTRA_QUESTIONS_MATH_5 } from './extraQuestions-math-5.js'
+import { EXTRA_QUESTIONS_CHINESE_1 } from './extraQuestions-chinese-1.js'
+import { EXTRA_QUESTIONS_CHINESE_2 } from './extraQuestions-chinese-2.js'
+import { EXTRA_QUESTIONS_CHINESE_3 } from './extraQuestions-chinese-3.js'
+import { EXTRA_QUESTIONS_ENGLISH_1 } from './extraQuestions-english-1.js'
+import { EXTRA_QUESTIONS_ENGLISH_2 } from './extraQuestions-english-2.js'
+import { EXTRA_QUESTIONS_SCIENCE_1 } from './extraQuestions-science-1.js'
+import { EXTRA_QUESTIONS_SCIENCE_2 } from './extraQuestions-science-2.js'
+import { EXTRA_QUESTIONS_MORALITY_1 } from './extraQuestions-morality-1.js'
+import { EXTRA_QUESTIONS_MORALITY_2 } from './extraQuestions-morality-2.js'
+import { EXTRA_QUESTIONS_GEOGRAPHY_1 } from './extraQuestions-geography-1.js'
+import { EXTRA_QUESTIONS_GEOGRAPHY_2 } from './extraQuestions-geography-2.js'
+import { EXTRA_QUESTIONS_HISTORY_1 } from './extraQuestions-history-1.js'
+import { EXTRA_QUESTIONS_HISTORY_2 } from './extraQuestions-history-2.js'
 import { LESSON_GRADES, DEMO_GRADES } from './grades.js'
 import { MORE_LAB_QUESTIONS } from './labs-more.js'
 import { LAB_QUESTIONS_PHYSICS } from './labs-physics.js'
@@ -780,8 +804,55 @@ const LESSON_QUESTIONS = ALL_LESSONS.flatMap((lesson) => {
   }))
 })
 
+// 追加题库：按课程 id 挂载额外选择题，与课程自带题目一起进入练习与组卷。
+const EXTRA_QUESTIONS = {
+  ...EXTRA_QUESTIONS_PHYSICS_1,
+  ...EXTRA_QUESTIONS_PHYSICS_2,
+  ...EXTRA_QUESTIONS_CHEMISTRY_1,
+  ...EXTRA_QUESTIONS_CHEMISTRY_2,
+  ...EXTRA_QUESTIONS_BIOLOGY_1,
+  ...EXTRA_QUESTIONS_BIOLOGY_2,
+  ...EXTRA_QUESTIONS_MATH_1,
+  ...EXTRA_QUESTIONS_MATH_2,
+  ...EXTRA_QUESTIONS_MATH_3,
+  ...EXTRA_QUESTIONS_MATH_4,
+  ...EXTRA_QUESTIONS_MATH_5,
+  ...EXTRA_QUESTIONS_CHINESE_1,
+  ...EXTRA_QUESTIONS_CHINESE_2,
+  ...EXTRA_QUESTIONS_CHINESE_3,
+  ...EXTRA_QUESTIONS_ENGLISH_1,
+  ...EXTRA_QUESTIONS_ENGLISH_2,
+  ...EXTRA_QUESTIONS_SCIENCE_1,
+  ...EXTRA_QUESTIONS_SCIENCE_2,
+  ...EXTRA_QUESTIONS_MORALITY_1,
+  ...EXTRA_QUESTIONS_MORALITY_2,
+  ...EXTRA_QUESTIONS_GEOGRAPHY_1,
+  ...EXTRA_QUESTIONS_GEOGRAPHY_2,
+  ...EXTRA_QUESTIONS_HISTORY_1,
+  ...EXTRA_QUESTIONS_HISTORY_2,
+}
+
+const lessonById = new Map(ALL_LESSONS.map((lesson) => [lesson.id, lesson]))
+
+const EXTRA_LESSON_QUESTIONS = Object.entries(EXTRA_QUESTIONS).flatMap(([lessonId, list]) => {
+  const lesson = lessonById.get(lessonId)
+  if (!lesson || !Array.isArray(list)) return []
+  const grade = lessonGradeMap.get(lessonId)
+  return list.map((quiz, index) => ({
+    id: `${lessonId}-x${index + 1}`,
+    subjectId: lesson.subjectId,
+    demoId: lessonId,
+    courseId: lessonId,
+    grade,
+    stem: quiz.stem,
+    options: quiz.options,
+    answer: quiz.answer,
+    explanation: quiz.explanation,
+  }))
+})
+
 // 光学已合并进物理；同时为每道题补上年级信息，方便按年级组卷与限制访问。
-export const ALL_QUESTIONS = [...QUESTION_BANK, ...LESSON_QUESTIONS].map((question) => {
+export const ALL_QUESTIONS = [...QUESTION_BANK, ...LESSON_QUESTIONS, ...EXTRA_LESSON_QUESTIONS].map((question) => {
   const subjectId = question.subjectId === 'optics' ? 'physics' : question.subjectId
   const grade =
     question.grade ||

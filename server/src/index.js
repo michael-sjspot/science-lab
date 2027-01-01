@@ -109,7 +109,7 @@ app.use(
 )
 app.use(express.json())
 
-const SITE_VERSION = '1.8.3'
+const SITE_VERSION = '1.9.0'
 const getAppSetting = db.prepare('SELECT value FROM app_settings WHERE key = ?')
 const setAppSetting = db.prepare(`
   INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))

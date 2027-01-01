@@ -6,7 +6,7 @@ import { createBadges, BADGES } from './badges.js'
 import { createEconomy, REWARDS, levelInfo } from './economy.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const SITE_VERSION = '1.8.3'
+const SITE_VERSION = '1.9.0'
 const PRACTICE_SUBJECTS = ['physics', 'chemistry', 'biology', 'math', 'chinese', 'english', 'science', 'morality', 'geography', 'history']
 const SHOP_CATEGORIES = ['学习用品', '实验器材', '收藏', '礼包']
 const SHOP_EFFECTS = ['cosmetic', 'exp_boost', 'coin_boost', 'both_boost', 'lucky_bag']
