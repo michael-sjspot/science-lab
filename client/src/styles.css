@@ -6879,9 +6879,11 @@ html[data-pointer='coarse'] .exp-del {
   }
 
   .nav-close {
-    position: absolute;
+    /* 固定在抽屉右上角，菜单滚到底部时关闭按钮仍可见 */
+    position: fixed;
     top: calc(10px + env(safe-area-inset-top));
     right: 14px;
+    z-index: 75;
     display: flex;
     align-items: center;
     justify-content: center;
